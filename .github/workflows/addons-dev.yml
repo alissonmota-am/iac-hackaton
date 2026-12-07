@@ -1,0 +1,92 @@
+name: Terraform Dev - Addons
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - 'addons/**'
+      - 'modules/observability/**'
+      - 'modules/self_healing/**'
+  pull_request:
+    branches: [develop]
+    paths:
+      - 'addons/**'
+      - 'modules/observability/**'
+      - 'modules/self_healing/**'
+  workflow_dispatch:
+
+env:
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+  TF_VAR_grafana_admin_password: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+  TF_VAR_new_relic_license_key: ${{ secrets.NEW_RELIC_LICENSE_KEY }}
+  TF_VAR_slack_webhook_url: ${{ secrets.SLACK_WEBHOOK_URL }}
+  TF_VAR_pagerduty_routing_key: ${{ secrets.PAGERDUTY_ROUTING_KEY }}
+  TF_VAR_self_healing_github_token: ${{ secrets.SELF_HEALING_GITHUB_TOKEN }}
+  TF_VAR_self_healing_webhook_token: ${{ secrets.SELF_HEALING_WEBHOOK_TOKEN }}
+
+jobs:
+  plan:
+    name: Terraform Plan (dev)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: addons
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.0
+
+      - name: Terraform Init
+        run: terraform init -backend-config="key=addons/dev/terraform.tfstate"
+
+      - name: Terraform Validate
+        run: terraform validate
+
+      - name: Terraform Plan
+        run: terraform plan -var-file=environments/dev.tfvars -out=tfplan
+
+      - name: Upload Plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-addons-dev
+          # O .zip da Lambda e gerado no plan; o job de apply roda em outra maquina
+          # e precisa do mesmo arquivo (o plan guarda o hash dele).
+          path: |
+            addons/tfplan
+            modules/self_healing/build/self-healing.zip
+
+  apply:
+    name: Terraform Apply (dev)
+    runs-on: ubuntu-latest
+    needs: plan
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    defaults:
+      run:
+        working-directory: addons
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.0
+
+      - name: Download Plan
+        uses: actions/download-artifact@v4
+        with:
+          name: tfplan-addons-dev
+          path: .
+
+      - name: Terraform Init
+        run: terraform init -backend-config="key=addons/dev/terraform.tfstate"
+
+      - name: Terraform Apply
+        run: terraform apply -auto-approve tfplan
