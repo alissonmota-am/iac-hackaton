@@ -10,14 +10,14 @@
 #   ./scripts/lb-access.sh close         volta para so a VPC
 #   ./scripts/lb-access.sh status        mostra os ranges e os enderecos atuais
 #
-# Variaveis opcionais: CLUSTER_NAME (padrao toggle-master-dev-cluster), AWS_REGION (padrao us-east-1)
+# Variaveis opcionais: CLUSTER_NAME (padrao solidarytech-dev-cluster), AWS_REGION (padrao us-east-1)
 #
 # Observacao: um apply do Terraform dos addons nem sempre reverte a alteracao feita aqui
 # (o Helm so reaplica o campo se o valor no Terraform mudar). Nao conte com o apply para
 # fechar: rode "close" ao terminar.
 set -euo pipefail
 
-CLUSTER_NAME="${CLUSTER_NAME:-toggle-master-dev-cluster}"
+CLUSTER_NAME="${CLUSTER_NAME:-solidarytech-dev-cluster}"
 AWS_REGION="${AWS_REGION:-us-east-1}"
 
 # namespace/service

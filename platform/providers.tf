@@ -9,7 +9,7 @@ terraform {
   }
 
   backend "s3" {
-    bucket       = "toggle-master-terraform-state-344258592914"
+    bucket       = "solidarytech-terraform-state-344258592914"
     region       = "us-east-1"
     key          = "placeholder"
     use_lockfile = true

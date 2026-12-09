@@ -1,7 +1,7 @@
 aws_region = "us-east-1"
 
 # Remote State da plataforma
-platform_state_bucket = "toggle-master-terraform-state-344258592914"
+platform_state_bucket = "solidarytech-terraform-state-344258592914"
 platform_state_key    = "platform/prod/terraform.tfstate"
 
 # Ingress Nginx

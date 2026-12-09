@@ -1,13 +1,13 @@
-# Guia de Deployment - ToggleMaster (Terraform + ArgoCD)
+# Guia de Deployment - SolidaryTech (Terraform + ArgoCD)
 
 ## Pre-requisitos
 
 - AWS CLI configurada (perfil `default`) com um usuario IAM com permissao para criar VPC, EKS, IAM, RDS, ElastiCache, SQS, DynamoDB e Lambda (ex.: `AdministratorAccess`). Conferir com `aws sts get-caller-identity`
-- Bucket S3 `toggle-master-terraform-state-<ACCOUNT_ID>` criado (bootstrap manual, feito uma vez)
+- Bucket S3 `solidarytech-terraform-state-<ACCOUNT_ID>` criado (bootstrap manual, feito uma vez)
   - Account ID atual: `344258592914`
-  - Criar com: `aws s3api create-bucket --bucket toggle-master-terraform-state-344258592914 --region us-east-1`
-  - Habilitar versionamento: `aws s3api put-bucket-versioning --bucket toggle-master-terraform-state-344258592914 --versioning-configuration Status=Enabled`
-  - Bloquear acesso publico: `aws s3api put-public-access-block --bucket toggle-master-terraform-state-344258592914 --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true`
+  - Criar com: `aws s3api create-bucket --bucket solidarytech-terraform-state-344258592914 --region us-east-1`
+  - Habilitar versionamento: `aws s3api put-bucket-versioning --bucket solidarytech-terraform-state-344258592914 --versioning-configuration Status=Enabled`
+  - Bloquear acesso publico: `aws s3api put-public-access-block --bucket solidarytech-terraform-state-344258592914 --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true`
   - O account ID e fixo em todos os repositorios (ver "Conta AWS" abaixo)
 - Repositorios GitHub com branch `develop` atualizada
 - GitHub CLI (`gh`) autenticado localmente
@@ -49,7 +49,7 @@ Isso atualiza `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY` nos 6 repositorios e
 Disparar workflow via GitHub CLI:
 
 ```bash
-gh workflow run "Terraform Dev - Platform" --repo alissonmota-am/toggle-master-infra --ref develop
+gh workflow run "Terraform Dev - Platform" --repo alissonmota-am/iac-hackaton --ref develop
 ```
 
 Recursos criados:
@@ -63,14 +63,14 @@ Tempo estimado: ~15-20 minutos
 ### 2.1 Validar cluster
 
 ```bash
-aws eks update-kubeconfig --name toggle-master-dev-cluster --region us-east-1
+aws eks update-kubeconfig --name solidarytech-dev-cluster --region us-east-1
 kubectl get nodes
 ```
 
 ## 3. Instalar Addons no Cluster
 
 ```bash
-gh workflow run "Terraform Dev - Addons" --repo alissonmota-am/toggle-master-infra --ref develop
+gh workflow run "Terraform Dev - Addons" --repo alissonmota-am/iac-hackaton --ref develop
 ```
 
 Recursos instalados:
@@ -83,8 +83,8 @@ Recursos instalados:
   - loki-stack (Loki + Promtail)
   - OTel Collector (recebe telemetria dos microsservicos e roteia para Prometheus/Loki/New Relic)
   - Datasource do Loki no Grafana
-  - Dashboard "ToggleMaster - Saude do Ecossistema" (ConfigMap lido pelo sidecar do Grafana)
-  - Regras de alerta (`modules/observability/rules/togglemaster-alerts.yaml`, via Helm values)
+  - Dashboard "SolidaryTech - Saude do Ecossistema" (ConfigMap lido pelo sidecar do Grafana)
+  - Regras de alerta (`modules/observability/rules/solidarytech-alerts.yaml`, via Helm values)
   - Alertmanager com receivers Slack e PagerDuty
 
 Tempo estimado: ~15 minutos (os Helm charts de observabilidade levam alguns minutos)
@@ -94,15 +94,15 @@ O workflow de addons tambem dispara automaticamente em push que altere `addons/*
 
 ### Secrets necessarios para a stack de observabilidade
 
-Antes de rodar o workflow de addons, garantir que estes secrets existem no repositorio `toggle-master-infra`:
+Antes de rodar o workflow de addons, garantir que estes secrets existem no repositorio `iac-hackaton`:
 
 | Secret | Descricao |
 |--------|-----------|
 | `GRAFANA_ADMIN_PASSWORD` | Senha do admin do Grafana |
 | `NEW_RELIC_LICENSE_KEY` | Ingest License Key da conta New Relic (sem ela os traces nao aparecem no APM) |
-| `SLACK_WEBHOOK_URL` | Incoming Webhook do canal `#toggle-master-alerts` |
+| `SLACK_WEBHOOK_URL` | Incoming Webhook do canal `#solidarytech-alerts` |
 | `PAGERDUTY_ROUTING_KEY` | Integration Key de um servico no PagerDuty (aceita no endpoint Events API v2) |
-| `SELF_HEALING_GITHUB_TOKEN` | GitHub PAT (fine-grained, `Actions: Read and write` em `toggle-master-infra`) que a Lambda usa para disparar o workflow |
+| `SELF_HEALING_GITHUB_TOKEN` | GitHub PAT (fine-grained, `Actions: Read and write` em `iac-hackaton`) que a Lambda usa para disparar o workflow |
 | `SELF_HEALING_WEBHOOK_TOKEN` | Token compartilhado entre o Alertmanager e a Lambda, protege a Function URL publica |
 
 Esses seis secrets ja estao configurados com valores reais no repositorio e **nao precisam ser recriados** ao subir o
@@ -111,8 +111,8 @@ se a access key do usuario IAM for trocada (ver 1.1).
 
 Para conferir ou trocar algum valor:
 ```bash
-gh secret list --repo alissonmota-am/toggle-master-infra
-gh secret set <NOME_DO_SECRET> --repo alissonmota-am/toggle-master-infra   # pede o valor no terminal
+gh secret list --repo alissonmota-am/iac-hackaton
+gh secret set <NOME_DO_SECRET> --repo alissonmota-am/iac-hackaton   # pede o valor no terminal
 ```
 
 Sem um valor valido, o `terraform apply` continua funcionando, mas a integracao correspondente nao entrega nada:
@@ -166,7 +166,7 @@ A restricao e feita pelo `loadBalancerSourceRanges` dos Services (security group
 Para acessar de fora, libere o seu IP **sem pipeline**, direto no cluster:
 
 ```bash
-cd toggle-master-infra
+cd iac-hackaton
 ./scripts/lb-access.sh open           # detecta seu IP publico e libera VPC + IP/32
 ./scripts/lb-access.sh open 203.0.113.7   # ou informe o IP manualmente
 ./scripts/lb-access.sh status         # mostra ranges e enderecos dos 3 LBs
@@ -357,7 +357,7 @@ for i in $(seq 1 30); do curl -s "http://$NLB/evaluate?user_id=user-$i&flag_name
 
 **Self-Healing.** O fluxo automatico e: Prometheus dispara o alerta critical -> Alertmanager
 notifica Slack, abre incidente no PagerDuty e chama a Lambda (`modules/self_healing`, funcao
-`toggle-master-self-healing`) -> a Lambda dispara o workflow `self-healing.yml` -> o workflow
+`solidarytech-self-healing`) -> a Lambda dispara o workflow `self-healing.yml` -> o workflow
 roda `kubectl rollout restart` no servico afetado. A Lambda e usada porque o trial do PagerDuty
 nao habilita Incident Workflows (a ponte do PagerDuty para o GitHub).
 
@@ -373,7 +373,7 @@ curl -X POST "$FUNCTION_URL" \
   -d '{"alerts":[{"status":"firing","labels":{"alertname":"AuthServiceHighErrorRate","severity":"critical","service":"auth-service"}}]}'
 
 # 2) Disparar o workflow direto, sem passar pela Lambda
-gh workflow run self-healing.yml --repo alissonmota-am/toggle-master-infra \
+gh workflow run self-healing.yml --repo alissonmota-am/iac-hackaton \
   -f service=auth-service -f namespace=auth-service
 ```
 
@@ -400,12 +400,12 @@ gh workflow run "Terraform Dev - Auth Service" --repo alissonmota-am/auth-servic
 
 ### 2. Destruir addons
 
-No repositorio toggle-master-infra:
+No repositorio iac-hackaton:
 - Actions → **Destroy Dev - Addons** → Run workflow → digitar "destroy"
 
 ### 3. Destruir plataforma
 
-No repositorio toggle-master-infra:
+No repositorio iac-hackaton:
 - Actions → **Destroy Dev - Platform** → Run workflow → digitar "destroy"
 
 ## Notas Importantes
@@ -416,7 +416,7 @@ No repositorio toggle-master-infra:
 - **`tls: internal error` no kubelet** (`kubectl logs/exec/port-forward` falhando, paineis de CPU/memoria vazios,
   Metrics Server sem dados): ocorre se a role dos nodes tiver uma access entry `STANDARD` (admin). O modulo `eks` nao
   cria essa entry; o node group gerenciado cria sozinho a `EC2_LINUX`. Se o sintoma aparecer, conferir com
-  `aws eks list-access-entries --cluster-name toggle-master-dev-cluster` e remover a entry `STANDARD` da role dos nodes.
+  `aws eks list-access-entries --cluster-name solidarytech-dev-cluster` e remover a entry `STANDARD` da role dos nodes.
 - **Pods sem credencial AWS** (`NoCredentialProviders` no evaluation, `Unable to locate credentials` no analytics):
   os nodes precisam de IMDS com hop limit 2 (o módulo `eks` define isso via launch template) e a role dos nodes precisa das permissões de SQS/DynamoDB (módulo `iam`). Num cluster antigo:
   `aws ec2 modify-instance-metadata-options --instance-id <id> --http-put-response-hop-limit 2 --http-tokens required`

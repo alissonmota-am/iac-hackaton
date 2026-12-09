@@ -6,7 +6,7 @@ global:
   resolve_timeout: 5m
 
 route:
-  # Destino padrao: alertas que NAO sao do ToggleMaster (ex.: os alertas que o
+  # Destino padrao: alertas que NAO sao do SolidaryTech (ex.: os alertas que o
   # proprio chart traz, como Watchdog) sao descartados. Evita alert fatigue e
   # impede que alertas de componentes inexistentes no EKS abram incidentes.
   receiver: "null"
@@ -15,17 +15,17 @@ route:
   group_interval: 5m
   repeat_interval: 4h
   routes:
-    # 1) Alertas criticos do ToggleMaster -> PagerDuty (abre incidente).
+    # 1) Alertas criticos do SolidaryTech -> PagerDuty (abre incidente).
     #    continue: true faz o alerta seguir para a proxima rota (Slack).
     - receiver: critical
       matchers:
-        - team = "togglemaster"
+        - team = "solidarytech"
         - severity = "critical"
       continue: true
-    # 2) Todos os alertas do ToggleMaster (warning e critical) -> Slack.
+    # 2) Todos os alertas do SolidaryTech (warning e critical) -> Slack.
     - receiver: slack-notifications
       matchers:
-        - team = "togglemaster"
+        - team = "solidarytech"
         - severity =~ "warning|critical"
 
 receivers:

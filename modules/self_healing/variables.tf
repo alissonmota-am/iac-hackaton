@@ -1,7 +1,7 @@
 variable "function_name" {
   description = "Nome da funcao Lambda"
   type        = string
-  default     = "toggle-master-self-healing"
+  default     = "solidarytech-self-healing"
 }
 
 variable "github_token" {
@@ -19,7 +19,7 @@ variable "webhook_token" {
 variable "github_repo" {
   description = "Repositorio que contem o workflow de self-healing (owner/nome)"
   type        = string
-  default     = "alissonmota-am/toggle-master-infra"
+  default     = "alissonmota-am/iac-hackaton"
 }
 
 variable "github_workflow" {

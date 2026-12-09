@@ -1,7 +1,7 @@
 aws_region = "us-east-1"
 
 # Remote State da plataforma
-platform_state_bucket = "toggle-master-terraform-state-344258592914"
+platform_state_bucket = "solidarytech-terraform-state-344258592914"
 platform_state_key    = "platform/dev/terraform.tfstate"
 
 # Ingress Nginx
@@ -16,7 +16,7 @@ argocd_chart_version = "7.3.11"
 argocd_applications = [
   {
     name      = "cluster-base"
-    repo_url  = "https://github.com/alissonmota-am/toggle-master-infra.git"
+    repo_url  = "https://github.com/alissonmota-am/iac-hackaton.git"
     path      = "k8s-base"
     namespace = "external-secrets"
     branch    = "develop"

@@ -104,7 +104,7 @@ resource "helm_release" "kube_prometheus_stack" {
   values = [
     yamlencode({
       additionalPrometheusRulesMap = {
-        "togglemaster-alerts" = yamldecode(file("${path.module}/rules/togglemaster-alerts.yaml"))
+        "solidarytech-alerts" = yamldecode(file("${path.module}/rules/solidarytech-alerts.yaml"))
       }
     }),
     # Grafana: acesso externo restrito (por padrao so a VPC). O IP do operador e
@@ -117,7 +117,7 @@ resource "helm_release" "kube_prometheus_stack" {
       }
     }),
     # Alertmanager: rotas e receivers em arquivo proprio (alertmanager/config.yaml.tftpl).
-    # Os alertas com team=togglemaster e severity=critical vao para o PagerDuty e o Slack;
+    # Os alertas com team=solidarytech e severity=critical vao para o PagerDuty e o Slack;
     # os de severity=warning vao so para o Slack; o restante e descartado.
     yamlencode({
       alertmanager = {
@@ -204,7 +204,7 @@ resource "kubernetes_config_map" "grafana_datasource_loki" {
 ################################################################################
 resource "kubernetes_config_map" "grafana_dashboard_overview" {
   metadata {
-    name      = "grafana-dashboard-togglemaster"
+    name      = "grafana-dashboard-solidarytech"
     namespace = kubernetes_namespace.observability.metadata[0].name
     labels = {
       grafana_dashboard = "1"
@@ -212,7 +212,7 @@ resource "kubernetes_config_map" "grafana_dashboard_overview" {
   }
 
   data = {
-    "togglemaster-overview.json" = file("${path.module}/dashboards/togglemaster-overview.json")
+    "solidarytech-overview.json" = file("${path.module}/dashboards/solidarytech-overview.json")
   }
 
   depends_on = [helm_release.kube_prometheus_stack]
@@ -287,7 +287,7 @@ resource "kubernetes_config_map" "otel_collector_config" {
               value: "${var.environment}"
               action: upsert
             - key: service.namespace
-              value: "toggle-master"
+              value: "solidarytech"
               action: upsert
 
       exporters:

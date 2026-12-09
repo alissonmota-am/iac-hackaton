@@ -68,7 +68,7 @@ def _services_to_heal(payload, allowed):
     """
     Extrai os servicos a reiniciar a partir do payload do Alertmanager.
     O nome vem do label 'service' ou, na falta dele, de 'deployment'
-    (alertas de kube-state-metrics, como ToggleMasterPodDown).
+    (alertas de kube-state-metrics, como SolidaryTechPodDown).
     Retorna {servico: alertname}, sem duplicados.
     """
     targets = {}
@@ -103,7 +103,7 @@ def _dispatch_workflow(cfg, service):
             "Accept": "application/vnd.github+json",
             "Content-Type": "application/json",
             "X-GitHub-Api-Version": "2022-11-28",
-            "User-Agent": "toggle-master-self-healing",
+            "User-Agent": "solidarytech-self-healing",
         },
     )
     try:

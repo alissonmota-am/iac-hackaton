@@ -1,5 +1,5 @@
 aws_region   = "us-east-1"
-project_name = "toggle-master-prod"
+project_name = "solidarytech-prod"
 
 # VPC
 vpc_cidr             = "10.0.0.0/16"
@@ -16,7 +16,7 @@ eks_node_max_size      = 4
 eks_node_capacity_type = "SPOT"
 
 # ECR
-service_names = ["auth-service", "flag-service", "targeting-service", "evaluation-service", "analytics-service"]
+service_names = ["ngo-service", "donation-service", "volunteer-service"]
 
 # Acesso administrativo ao cluster (usuario IAM usado pelo kubectl e pelo CI)
 eks_admin_principal_arn = "arn:aws:iam::344258592914:user/alisson.mota"

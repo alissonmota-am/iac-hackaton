@@ -23,7 +23,7 @@
   "refresh": "10s",
   "schemaVersion": 39,
   "tags": [
-    "togglemaster",
+    "solidarytech",
     "observability",
     "fase4"
   ],
@@ -32,8 +32,8 @@
     "to": "now"
   },
   "timezone": "browser",
-  "title": "ToggleMaster - Saude do Ecossistema",
-  "uid": "togglemaster-overview",
+  "title": "SolidaryTech - Saude do Ecossistema",
+  "uid": "solidarytech-overview",
   "version": 1,
   "panels": [
     {
