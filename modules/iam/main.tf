@@ -25,7 +25,7 @@ resource "aws_iam_role_policy_attachment" "cluster" {
 # Role dos Nodes (EC2)
 #
 # Os pods alcancam o IMDS do node (hop limit 2, ver modulo eks) e usam esta role
-# para acessar SQS e DynamoDB (evaluation-service e analytics-service).
+# para acessar SQS e DynamoDB (donation-service e volunteer-service).
 ################################################################################
 data "aws_iam_policy_document" "node_assume" {
   statement {
@@ -53,10 +53,10 @@ resource "aws_iam_role_policy_attachment" "node" {
   policy_arn = each.value
 }
 
-# Acesso minimo dos pods aos recursos do analytics (fila e tabela)
+# Acesso minimo dos pods as filas (donation-service) e a tabela (volunteer-service)
 data "aws_iam_policy_document" "node_workloads" {
   statement {
-    sid = "SqsAnalytics"
+    sid = "SqsDonation"
     actions = [
       "sqs:SendMessage",
       "sqs:ReceiveMessage",
@@ -68,7 +68,7 @@ data "aws_iam_policy_document" "node_workloads" {
   }
 
   statement {
-    sid = "DynamoDbAnalytics"
+    sid = "DynamoDbVolunteers"
     actions = [
       "dynamodb:PutItem",
       "dynamodb:GetItem",

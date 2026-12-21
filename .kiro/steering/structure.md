@@ -16,7 +16,7 @@
 ## Rules
 - `platform/` and `addons/` are separate root modules with separate state. `addons` depends on `platform` outputs, never the reverse. Apply `platform` first.
 - Logic goes in `modules/<name>/`; root modules only wire modules together and pass variables.
-- `addons/` has a single environment: its values live in `addons/terraform.tfvars` (loaded automatically, no `-var-file`). `platform/` still takes `-var-file=environments/dev.tfvars`. Do not hardcode environment values in modules.
+- Single environment: each root module keeps its values in `<root>/terraform.tfvars` (loaded automatically, no `-var-file`). Do not hardcode environment values in modules.
 - Every module has `main.tf`, `variables.tf`, `outputs.tf` (`versions.tf` only when it needs extra providers).
 - Module folder names use snake_case (`external_secrets`). Resource names derive from `var.project_name`.
 - Application manifests belong to the service/GitOps repos, not here. ArgoCD `applications` are passed as variables.

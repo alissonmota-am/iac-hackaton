@@ -6,11 +6,11 @@ variable "project_name" {
 variable "sqs_queue_prefix" {
   description = "Prefixo do nome das filas SQS que os pods podem acessar"
   type        = string
-  default     = "analytics-service-"
+  default     = "SolidaryTechDonation"
 }
 
 variable "dynamodb_table_prefix" {
   description = "Prefixo do nome das tabelas DynamoDB que os pods podem acessar"
   type        = string
-  default     = "AnalyticsServiceEvents"
+  default     = "SolidaryTechVolunteers"
 }
