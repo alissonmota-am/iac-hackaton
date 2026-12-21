@@ -12,49 +12,34 @@ metrics_server_chart_version = "3.12.1"
 
 # ArgoCD
 argocd_chart_version = "7.3.11"
-
 argocd_applications = [
   {
     name      = "cluster-base"
     repo_url  = "https://github.com/alissonmota-am/iac-hackaton.git"
     path      = "k8s-base"
     namespace = "external-secrets"
-    branch    = "develop"
+    branch    = "main"
   },
   {
-    name      = "auth-service"
-    repo_url  = "https://github.com/alissonmota-am/auth-service.git"
+    name      = "ngo-service"
+    repo_url  = "https://github.com/alissonmota-am/ngo-service.git"
     path      = "k8s"
-    namespace = "auth-service"
-    branch    = "develop"
+    namespace = "ngo-service"
+    branch    = "main"
   },
   {
-    name      = "flag-service"
-    repo_url  = "https://github.com/alissonmota-am/flag-service.git"
+    name      = "donation-service"
+    repo_url  = "https://github.com/alissonmota-am/donation-service.git"
     path      = "k8s"
-    namespace = "flag-service"
-    branch    = "develop"
+    namespace = "donation-service"
+    branch    = "main"
   },
   {
-    name      = "targeting-service"
-    repo_url  = "https://github.com/alissonmota-am/targeting-service.git"
+    name      = "volunteer-service"
+    repo_url  = "https://github.com/alissonmota-am/volunteer-service.git"
     path      = "k8s"
-    namespace = "targeting-service"
-    branch    = "develop"
-  },
-  {
-    name      = "evaluation-service"
-    repo_url  = "https://github.com/alissonmota-am/evaluation-service.git"
-    path      = "k8s"
-    namespace = "evaluation-service"
-    branch    = "develop"
-  },
-  {
-    name      = "analytics-service"
-    repo_url  = "https://github.com/alissonmota-am/analytics-service.git"
-    path      = "k8s"
-    namespace = "analytics-service"
-    branch    = "develop"
+    namespace = "volunteer-service"
+    branch    = "main"
   }
 ]
 

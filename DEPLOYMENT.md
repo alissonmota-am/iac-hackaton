@@ -9,7 +9,7 @@
   - Habilitar versionamento: `aws s3api put-bucket-versioning --bucket solidarytech-terraform-state-344258592914 --versioning-configuration Status=Enabled`
   - Bloquear acesso publico: `aws s3api put-public-access-block --bucket solidarytech-terraform-state-344258592914 --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true`
   - O account ID e fixo em todos os repositorios (ver "Conta AWS" abaixo)
-- Repositorios GitHub com branch `develop` atualizada
+- Repositorios GitHub com branch `main` atualizada
 - GitHub CLI (`gh`) autenticado localmente
 - `kubectl` instalado
 
@@ -49,7 +49,7 @@ Isso atualiza `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY` nos 6 repositorios e
 Disparar workflow via GitHub CLI:
 
 ```bash
-gh workflow run "Terraform Dev - Platform" --repo alissonmota-am/iac-hackaton --ref develop
+gh workflow run "Terraform - Platform" --repo alissonmota-am/iac-hackaton --ref main
 ```
 
 Recursos criados:
@@ -70,7 +70,7 @@ kubectl get nodes
 ## 3. Instalar Addons no Cluster
 
 ```bash
-gh workflow run "Terraform Dev - Addons" --repo alissonmota-am/iac-hackaton --ref develop
+gh workflow run "Terraform - Addons" --repo alissonmota-am/iac-hackaton --ref main
 ```
 
 Recursos instalados:
@@ -160,7 +160,7 @@ O `ClusterSecretStore` deve estar `Valid` e `Ready: True`.
 ### 3.3 Acesso externo aos load balancers (sob demanda, so o seu IP)
 
 Os 3 load balancers publicos (ingress-nginx/API, ArgoCD e Grafana) nascem acessiveis **somente pela VPC**
-(`lb_allowed_cidrs` em `addons/environments/<env>.tfvars`). Isso evita que bots e scanners explorem os endpoints.
+(`lb_allowed_cidrs` em `addons/terraform.tfvars`). Isso evita que bots e scanners explorem os endpoints.
 A restricao e feita pelo `loadBalancerSourceRanges` dos Services (security groups), sem custo extra.
 
 Para acessar de fora, libere o seu IP **sem pipeline**, direto no cluster:
@@ -188,11 +188,11 @@ Pontos de atencao:
 Disparar workflows de Terraform em cada servico:
 
 ```bash
-gh workflow run "Terraform Dev - Auth Service" --repo alissonmota-am/auth-service --ref develop
-gh workflow run "Terraform Dev - Flag Service" --repo alissonmota-am/flag-service --ref develop
-gh workflow run "Terraform Dev - Targeting Service" --repo alissonmota-am/targeting-service --ref develop
-gh workflow run "Terraform Dev - Evaluation Service" --repo alissonmota-am/evaluation-service --ref develop
-gh workflow run "Terraform Dev - Analytics Service" --repo alissonmota-am/analytics-service --ref develop
+gh workflow run "Terraform Dev - Auth Service" --repo alissonmota-am/auth-service --ref main
+gh workflow run "Terraform Dev - Flag Service" --repo alissonmota-am/flag-service --ref main
+gh workflow run "Terraform Dev - Targeting Service" --repo alissonmota-am/targeting-service --ref main
+gh workflow run "Terraform Dev - Evaluation Service" --repo alissonmota-am/evaluation-service --ref main
+gh workflow run "Terraform Dev - Analytics Service" --repo alissonmota-am/analytics-service --ref main
 ```
 
 Recursos criados por servico:
@@ -290,11 +290,11 @@ recomendada e instalar os addons (passo 3) antes dos servicos.
 Para forcar build sem alterar codigo:
 
 ```bash
-gh workflow run "Build & Push - Auth Service" --repo alissonmota-am/auth-service --ref develop
-gh workflow run "Build & Push - Flag Service" --repo alissonmota-am/flag-service --ref develop
-gh workflow run "Build & Push - Targeting Service" --repo alissonmota-am/targeting-service --ref develop
-gh workflow run "Build & Push - Evaluation Service" --repo alissonmota-am/evaluation-service --ref develop
-gh workflow run "Build & Push - Analytics Service" --repo alissonmota-am/analytics-service --ref develop
+gh workflow run "Build & Push - Auth Service" --repo alissonmota-am/auth-service --ref main
+gh workflow run "Build & Push - Flag Service" --repo alissonmota-am/flag-service --ref main
+gh workflow run "Build & Push - Targeting Service" --repo alissonmota-am/targeting-service --ref main
+gh workflow run "Build & Push - Evaluation Service" --repo alissonmota-am/evaluation-service --ref main
+gh workflow run "Build & Push - Analytics Service" --repo alissonmota-am/analytics-service --ref main
 ```
 
 ## 7. Gerar SERVICE_API_KEY (pos-deploy)
@@ -394,7 +394,7 @@ Ordem obrigatoria (inversa da criacao):
 ### 1. Destruir infra dos microsservicos
 
 ```bash
-gh workflow run "Terraform Dev - Auth Service" --repo alissonmota-am/auth-service --ref develop
+gh workflow run "Terraform Dev - Auth Service" --repo alissonmota-am/auth-service --ref main
 # (usar workflow de destroy quando disponivel, ou rodar localmente)
 ```
 

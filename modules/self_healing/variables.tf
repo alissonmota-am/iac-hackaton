@@ -31,7 +31,7 @@ variable "github_workflow" {
 variable "github_ref" {
   description = "Branch onde o workflow existe (workflow_dispatch aceita branches que nao sao a padrao)"
   type        = string
-  default     = "develop"
+  default     = "main"
 }
 
 variable "allowed_services" {

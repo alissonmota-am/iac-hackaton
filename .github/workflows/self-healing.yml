@@ -3,21 +3,13 @@ name: Self-Healing - Rollout Restart
 # Automacao de Self-Healing para a Fase 4.
 # Quando um alerta critico dispara (ex: taxa de erros 5xx > 5% no auth-service),
 # o Alertmanager abre um incidente no PagerDuty, e um Incident Workflow do
-# PagerDuty chama a API REST do GitHub (workflow_dispatch, ref=develop) para
+# PagerDuty chama a API REST do GitHub (workflow_dispatch, ref=main) para
 # executar este workflow. A acao corretiva reinicia o deployment afetado para
 # tentar mitigar a falha sem intervencao humana.
 #
 # Tambem pode ser disparada manualmente (gh workflow run) para testes.
 
 on:
-  # O push abaixo existe apenas para REGISTRAR o workflow no GitHub: como a branch
-  # padrao (main) nao contem este arquivo, o GitHub so o conhece depois de uma
-  # execucao disparada por push em outra branch. O job e pulado nesse caso
-  # (ver "if" do job), entao nenhuma acao corretiva e executada.
-  push:
-    branches: [develop]
-    paths:
-      - '.github/workflows/self-healing.yml'
   repository_dispatch:
     types: [self-healing]
   workflow_dispatch:
@@ -40,8 +32,6 @@ env:
 jobs:
   rollout-restart:
     name: Rollout Restart do Deployment
-    # Pula quando disparado por push (usado so para registrar o workflow)
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
 
     steps:

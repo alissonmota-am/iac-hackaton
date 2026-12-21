@@ -19,7 +19,7 @@
 - Encrypt data at rest (RDS, SQS, DynamoDB, S3) by default.
 
 ## CI/CD (GitHub Actions)
-- Dev workflows trigger on `develop`, prod on `main`. PRs run `init`, `validate` and `plan` only. `apply` runs only on push or `workflow_dispatch`, using the saved plan artifact.
+- Workflows trigger on `main` (single branch, single environment). PRs run `init`, `validate` and `plan` only. `apply` runs only on push or `workflow_dispatch`, using the saved plan artifact.
 - Path filters must include every module a workflow depends on (e.g. addons also watch `modules/observability/**`).
 - Pin action versions (`@v4`). Keep the plan/apply split and the `tfplan` artifact.
 
