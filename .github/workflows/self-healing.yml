@@ -23,9 +23,9 @@ on:
         required: true
         default: "auth-service"
 
+permissions:
+  contents: read
 env:
-  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
   AWS_REGION: us-east-1
   CLUSTER_NAME: solidarytech-dev-cluster
 
@@ -37,14 +37,22 @@ jobs:
     steps:
       - name: Resolver servico e namespace alvo
         id: target
+        # As entradas passam por variaveis de ambiente (nao por interpolacao direta no
+        # script), para um valor malicioso nao virar comando num repositorio publico.
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PAYLOAD_SERVICE: ${{ github.event.client_payload.service }}
+          PAYLOAD_NAMESPACE: ${{ github.event.client_payload.namespace }}
+          INPUT_SERVICE: ${{ github.event.inputs.service }}
+          INPUT_NAMESPACE: ${{ github.event.inputs.namespace }}
         run: |
           # repository_dispatch envia client_payload; workflow_dispatch envia inputs
-          if [ "${{ github.event_name }}" = "repository_dispatch" ]; then
-            SERVICE="${{ github.event.client_payload.service }}"
-            NAMESPACE="${{ github.event.client_payload.namespace }}"
+          if [ "$EVENT_NAME" = "repository_dispatch" ]; then
+            SERVICE="$PAYLOAD_SERVICE"
+            NAMESPACE="$PAYLOAD_NAMESPACE"
           else
-            SERVICE="${{ github.event.inputs.service }}"
-            NAMESPACE="${{ github.event.inputs.namespace }}"
+            SERVICE="$INPUT_SERVICE"
+            NAMESPACE="$INPUT_NAMESPACE"
           fi
 
           # Fallback seguro: se nao vier namespace, usa o nome do servico
@@ -56,12 +64,19 @@ jobs:
           echo "Alvo do self-healing: deployment/$SERVICE no namespace $NAMESPACE"
 
       - name: Configurar kubectl
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         run: |
           aws eks update-kubeconfig \
             --region "$AWS_REGION" \
             --name "$CLUSTER_NAME"
 
+      # O kubectl obtem o token do cluster via 'aws eks get-token', que precisa das chaves.
       - name: Executar rollout restart (acao corretiva)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         run: |
           SERVICE="${{ steps.target.outputs.service }}"
           NAMESPACE="${{ steps.target.outputs.namespace }}"
