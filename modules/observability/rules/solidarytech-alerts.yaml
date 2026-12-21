@@ -1,71 +1,23 @@
+# Alertas dos tres servicos (ngo-service, donation-service, volunteer-service).
+#
+# Todas as regras usam metricas que existem sem instrumentar o codigo
+# (kube-state-metrics e cAdvisor). Alertas de taxa de erro 5xx e de latencia
+# dependem de metricas HTTP da aplicacao (OpenTelemetry/Prometheus), que os
+# servicos ainda nao emitem; sem elas essas regras nunca disparariam. Quando os
+# servicos forem instrumentados, o SLO do donation-service (disponibilidade de
+# POST /donations e p99 < 500 ms) deve ser acrescentado aqui.
+#
+# severity=critical aciona PagerDuty, Slack e o self-healing (rollout restart);
+# por isso so o PodDown, que um restart pode resolver, e critical.
 groups:
   # ---------------------------------------------------------------------------
-  # Grupo 1: Taxa de Erros HTTP 5xx
-  # ---------------------------------------------------------------------------
-  - name: solidarytech.http.errors
-    rules:
-      - alert: AuthServiceHighErrorRate
-        expr: |
-          (
-            sum(rate(http_server_duration_milliseconds_count{service_name="auth-service", http_status_code=~"5.."}[5m]))
-            /
-            sum(rate(http_server_duration_milliseconds_count{service_name="auth-service"}[5m]))
-          ) * 100 > 5
-        for: 2m
-        labels:
-          team: solidarytech
-          severity: critical
-          service: auth-service
-          namespace: auth-service
-        annotations:
-          summary: "Taxa de erros 5xx alta no auth-service"
-          description: "Auth-service com taxa de erros HTTP 5xx acima de 5% nos ultimos 2 minutos (atual: {{ $value | printf \"%.1f\" }}%)"
-          runbook_url: "https://github.com/alissonmota-am/iac-hackaton/actions/workflows/self-healing.yml"
-
-      - alert: EvaluationServiceHighErrorRate
-        expr: |
-          (
-            sum(rate(http_server_duration_milliseconds_count{service_name="evaluation-service", http_status_code=~"5.."}[5m]))
-            /
-            sum(rate(http_server_duration_milliseconds_count{service_name="evaluation-service"}[5m]))
-          ) * 100 > 5
-        for: 2m
-        labels:
-          team: solidarytech
-          severity: critical
-          service: evaluation-service
-          namespace: evaluation-service
-        annotations:
-          summary: "Taxa de erros 5xx alta no evaluation-service"
-          description: "Evaluation-service com taxa de erros HTTP 5xx acima de 5% nos ultimos 2 minutos (atual: {{ $value | printf \"%.1f\" }}%)"
-          runbook_url: "https://github.com/alissonmota-am/iac-hackaton/actions/workflows/self-healing.yml"
-
-      - alert: FlagServiceHighErrorRate
-        expr: |
-          (
-            sum(rate(http_server_duration_milliseconds_count{service_name="flag-service", http_status_code=~"5.."}[5m]))
-            /
-            sum(rate(http_server_duration_milliseconds_count{service_name="flag-service"}[5m]))
-          ) * 100 > 5
-        for: 2m
-        labels:
-          team: solidarytech
-          severity: critical
-          service: flag-service
-          namespace: flag-service
-        annotations:
-          summary: "Taxa de erros 5xx alta no flag-service"
-          description: "Flag-service com taxa de erros HTTP 5xx acima de 5% nos ultimos 2 minutos (atual: {{ $value | printf \"%.1f\" }}%)"
-          runbook_url: "https://github.com/alissonmota-am/iac-hackaton/actions/workflows/self-healing.yml"
-
-  # ---------------------------------------------------------------------------
-  # Grupo 2: Disponibilidade (Pod Down)
+  # Grupo 1: Disponibilidade
   # ---------------------------------------------------------------------------
   - name: solidarytech.availability
     rules:
       - alert: SolidaryTechPodDown
         expr: |
-          kube_deployment_status_replicas_available{namespace=~"auth-service|flag-service|targeting-service|evaluation-service|analytics-service"} == 0
+          kube_deployment_status_replicas_available{namespace=~"ngo-service|donation-service|volunteer-service"} == 0
         for: 1m
         labels:
           team: solidarytech
@@ -75,38 +27,74 @@ groups:
           description: "O deployment {{ $labels.deployment }} no namespace {{ $labels.namespace }} esta com 0 replicas disponiveis ha mais de 1 minuto."
           runbook_url: "https://github.com/alissonmota-am/iac-hackaton/actions/workflows/self-healing.yml"
 
-  # ---------------------------------------------------------------------------
-  # Grupo 3: Latencia Alta
-  # ---------------------------------------------------------------------------
-  - name: solidarytech.latency
-    rules:
-      - alert: EvaluationServiceHighLatency
+      # O donation-service e o servico critico: o HPA mantem no minimo 2 replicas.
+      - alert: DonationServiceDegraded
         expr: |
-          histogram_quantile(0.95,
-            sum(rate(http_server_duration_milliseconds_bucket{service_name="evaluation-service"}[5m])) by (le)
-          ) > 1000
+          kube_deployment_status_replicas_available{namespace="donation-service", deployment="donation-service"} < 2
         for: 5m
         labels:
           team: solidarytech
           severity: warning
-          service: evaluation-service
-          namespace: evaluation-service
+          service: donation-service
+          namespace: donation-service
         annotations:
-          summary: "Latencia alta no evaluation-service (p95)"
-          description: "Evaluation-service com p95 de latencia acima de 1s nos ultimos 5 minutos (atual: {{ $value | printf \"%.0f\" }}ms)"
+          summary: "donation-service com menos de 2 replicas disponiveis"
+          description: "O donation-service esta com {{ $value }} replica(s) disponivel(is) ha mais de 5 minutos (minimo esperado: 2)."
           runbook_url: "https://github.com/alissonmota-am/iac-hackaton/actions/workflows/self-healing.yml"
 
+      - alert: SolidaryTechPodNotReady
+        expr: |
+          sum by (namespace, pod) (kube_pod_status_ready{condition="false", namespace=~"ngo-service|donation-service|volunteer-service"}) > 0
+        for: 5m
+        labels:
+          team: solidarytech
+          severity: warning
+        annotations:
+          summary: "Pod {{ $labels.pod }} nao esta pronto"
+          description: "O pod {{ $labels.pod }} no namespace {{ $labels.namespace }} esta fora do estado Ready ha mais de 5 minutos."
+
+      - alert: SolidaryTechPodCrashLooping
+        expr: |
+          increase(kube_pod_container_status_restarts_total{namespace=~"ngo-service|donation-service|volunteer-service"}[15m]) > 3
+        for: 5m
+        labels:
+          team: solidarytech
+          severity: warning
+        annotations:
+          summary: "Container {{ $labels.container }} reiniciando em loop"
+          description: "O container {{ $labels.container }} do pod {{ $labels.pod }} ({{ $labels.namespace }}) reiniciou {{ $value | printf \"%.0f\" }} vezes nos ultimos 15 minutos."
+
   # ---------------------------------------------------------------------------
-  # Grupo 4: Uso de Recursos
+  # Grupo 2: Escala
+  # ---------------------------------------------------------------------------
+  - name: solidarytech.scaling
+    rules:
+      - alert: SolidaryTechHpaAtMaxReplicas
+        expr: |
+          kube_horizontalpodautoscaler_status_current_replicas{namespace=~"ngo-service|donation-service|volunteer-service"}
+          ==
+          kube_horizontalpodautoscaler_spec_max_replicas{namespace=~"ngo-service|donation-service|volunteer-service"}
+        for: 10m
+        labels:
+          team: solidarytech
+          severity: warning
+        annotations:
+          summary: "HPA {{ $labels.horizontalpodautoscaler }} no limite maximo de replicas"
+          description: "O HPA {{ $labels.horizontalpodautoscaler }} ({{ $labels.namespace }}) esta no maximo de replicas ha mais de 10 minutos. O servico pode precisar de mais capacidade."
+
+  # ---------------------------------------------------------------------------
+  # Grupo 3: Uso de recursos
   # ---------------------------------------------------------------------------
   - name: solidarytech.resources
     rules:
+      # sum by (...) nos dois lados: container_* e kube_pod_container_* tem conjuntos
+      # de labels diferentes, e sem isso a divisao nunca encontra par.
       - alert: SolidaryTechHighMemoryUsage
         expr: |
           (
-            container_memory_working_set_bytes{namespace=~"auth-service|flag-service|targeting-service|evaluation-service|analytics-service", container!=""}
+            sum by (namespace, pod, container) (container_memory_working_set_bytes{namespace=~"ngo-service|donation-service|volunteer-service", container!=""})
             /
-            kube_pod_container_resource_limits{namespace=~"auth-service|flag-service|targeting-service|evaluation-service|analytics-service", resource="memory", container!=""}
+            sum by (namespace, pod, container) (kube_pod_container_resource_limits{namespace=~"ngo-service|donation-service|volunteer-service", resource="memory", container!=""})
           ) * 100 > 85
         for: 5m
         labels:
@@ -114,4 +102,4 @@ groups:
           severity: warning
         annotations:
           summary: "Uso de memoria alto em {{ $labels.container }}"
-          description: "Container {{ $labels.container }} no namespace {{ $labels.namespace }} usando mais de 85% do limite de memoria (atual: {{ $value | printf \"%.1f\" }}%)"
+          description: "Container {{ $labels.container }} ({{ $labels.pod }}, namespace {{ $labels.namespace }}) usando mais de 85% do limite de memoria (atual: {{ $value | printf \"%.1f\" }}%)"

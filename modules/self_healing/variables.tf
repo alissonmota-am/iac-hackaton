@@ -37,7 +37,7 @@ variable "github_ref" {
 variable "allowed_services" {
   description = "Servicos que a Lambda pode reiniciar; qualquer outro nome recebido num alerta e ignorado"
   type        = list(string)
-  default     = ["auth-service", "flag-service", "targeting-service", "evaluation-service", "analytics-service"]
+  default     = ["ngo-service", "donation-service", "volunteer-service"]
 }
 
 variable "log_retention_days" {

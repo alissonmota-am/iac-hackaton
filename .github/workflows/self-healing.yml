@@ -1,7 +1,7 @@
 name: Self-Healing - Rollout Restart
 
 # Automacao de Self-Healing para a Fase 4.
-# Quando um alerta critico dispara (ex: taxa de erros 5xx > 5% no auth-service),
+# Quando um alerta critico dispara (ex: SolidaryTechPodDown no donation-service),
 # o Alertmanager abre um incidente no PagerDuty, e um Incident Workflow do
 # PagerDuty chama a API REST do GitHub (workflow_dispatch, ref=main) para
 # executar este workflow. A acao corretiva reinicia o deployment afetado para
@@ -15,13 +15,13 @@ on:
   workflow_dispatch:
     inputs:
       service:
-        description: "Servico a reiniciar (ex: auth-service)"
+        description: "Servico a reiniciar (ex: donation-service)"
         required: true
-        default: "auth-service"
+        default: "donation-service"
       namespace:
         description: "Namespace do servico"
         required: true
-        default: "auth-service"
+        default: "donation-service"
 
 permissions:
   contents: read
@@ -56,7 +56,7 @@ jobs:
           fi
 
           # Fallback seguro: se nao vier namespace, usa o nome do servico
-          SERVICE="${SERVICE:-auth-service}"
+          SERVICE="${SERVICE:-donation-service}"
           NAMESPACE="${NAMESPACE:-$SERVICE}"
 
           echo "service=$SERVICE" >> "$GITHUB_OUTPUT"
