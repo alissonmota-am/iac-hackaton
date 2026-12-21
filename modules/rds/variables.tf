@@ -18,6 +18,12 @@ variable "eks_node_security_group_id" {
   type        = string
 }
 
+variable "engine_version" {
+  description = "Versao do PostgreSQL (precisa existir no RDS: aws rds describe-db-engine-versions --engine postgres)"
+  type        = string
+  default     = "16.16"
+}
+
 variable "instance_class" {
   description = "Classe da instancia RDS"
   type        = string

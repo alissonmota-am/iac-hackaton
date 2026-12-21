@@ -19,11 +19,11 @@ resource "aws_security_group" "this" {
   vpc_id      = var.vpc_id
 
   ingress {
-    from_port                = 5432
-    to_port                  = 5432
-    protocol                 = "tcp"
-    security_groups          = [var.eks_node_security_group_id]
-    description              = "Acesso dos nodes EKS ao RDS"
+    from_port       = 5432
+    to_port         = 5432
+    protocol        = "tcp"
+    security_groups = [var.eks_node_security_group_id]
+    description     = "Acesso dos nodes EKS ao RDS"
   }
 
   tags = {
@@ -41,7 +41,7 @@ resource "aws_security_group" "this" {
 resource "aws_db_instance" "this" {
   identifier     = "${var.project_name}-db"
   engine         = "postgres"
-  engine_version = "16.9"
+  engine_version = var.engine_version
 
   instance_class    = var.instance_class
   allocated_storage = 20
