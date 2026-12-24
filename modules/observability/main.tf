@@ -140,7 +140,7 @@ resource "helm_release" "kube_prometheus_stack" {
 }
 
 ################################################################################
-# Loki Stack (Loki + Promtail)
+# Loki Stack (so o Loki; a coleta e feita pelo OTel Collector)
 ################################################################################
 resource "helm_release" "loki_stack" {
   name       = "loki-stack"
@@ -149,9 +149,12 @@ resource "helm_release" "loki_stack" {
   version    = var.loki_stack_chart_version
   namespace  = kubernetes_namespace.observability.metadata[0].name
 
+  # Promtail desligado: os logs dos servicos chegam ao Loki pelo OpenTelemetry
+  # Collector (OTLP). Logs dos addons e o stdout dos pods nao sao coletados
+  # (continuam acessiveis por kubectl logs).
   set {
     name  = "promtail.enabled"
-    value = "true"
+    value = "false"
   }
 
   # Grafana já instalado via kube-prometheus-stack
@@ -289,6 +292,12 @@ resource "kubernetes_config_map" "otel_collector_config" {
             - key: service.namespace
               value: "solidarytech"
               action: upsert
+            # Dica para o exporter do Loki: estes atributos do recurso viram labels do
+            # log (service_name, k8s_namespace_name, k8s_pod_name). Os demais atributos
+            # ficam no corpo da entrada, sem aumentar a cardinalidade dos labels.
+            - key: loki.resource.labels
+              value: "service.name, k8s.namespace.name, k8s.pod.name"
+              action: insert
 
       exporters:
         prometheusremotewrite:

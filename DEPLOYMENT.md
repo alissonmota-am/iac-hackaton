@@ -80,7 +80,7 @@ Recursos instalados:
 - External Secrets Operator
 - **Stack de Observabilidade** (Fase 4):
   - kube-prometheus-stack (Prometheus + Grafana + Alertmanager)
-  - loki-stack (Loki + Promtail)
+  - loki-stack (so o Loki; os logs dos servicos chegam pelo OTel Collector)
   - OTel Collector (recebe telemetria dos microsservicos e roteia para Prometheus/Loki/New Relic)
   - Datasource do Loki no Grafana
   - Dashboard "SolidaryTech - Saude do Ecossistema" (ConfigMap lido pelo sidecar do Grafana)

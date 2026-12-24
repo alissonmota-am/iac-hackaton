@@ -24,6 +24,6 @@
 - Pin action versions (`@v4`). Keep the plan/apply split and the `tfplan` artifact.
 
 ## Observability and reliability
-- Stack: kube-prometheus-stack, Loki/Promtail, OTel Collector, Alertmanager (Slack, PagerDuty), self-healing Lambda triggering GitHub Actions.
+- Stack: kube-prometheus-stack, Loki (logs dos servicos via OTel Collector, sem Promtail), OTel Collector, Alertmanager (Slack, PagerDuty), self-healing Lambda triggering GitHub Actions.
 - Alert rules in `modules/observability/rules/`, dashboards in `dashboards/`. Prioritize `donation-service` SLIs (availability, p95/p99 latency, SQS publish errors).
 - Self-healing actions must be idempotent and rate-limited.

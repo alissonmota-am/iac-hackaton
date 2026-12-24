@@ -534,7 +534,7 @@
     },
     {
       "type": "row",
-      "title": "Logs em Tempo Real (Loki)",
+      "title": "Logs dos Microsservicos (Loki via OpenTelemetry)",
       "gridPos": {
         "h": 1,
         "w": 24,
@@ -547,7 +547,7 @@
     },
     {
       "type": "logs",
-      "title": "Logs dos Microsservicos (tempo real)",
+      "title": "Logs dos Microsservicos (OpenTelemetry)",
       "datasource": {
         "type": "loki",
         "uid": "loki"
@@ -575,7 +575,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{namespace=~\"ngo-service|donation-service|volunteer-service\"}",
+          "expr": "{service_name=~\"ngo-service|donation-service|volunteer-service\"}",
           "queryType": "range"
         }
       ]
