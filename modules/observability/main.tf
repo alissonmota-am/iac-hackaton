@@ -163,6 +163,15 @@ resource "helm_release" "loki_stack" {
     value = "false"
   }
 
+  # O chart cria por conta propria um datasource Loki marcado como padrao, que
+  # conflita com o do kube-prometheus-stack (Prometheus) e faz o Grafana recusar
+  # TODA a provisao de datasources ("Only one datasource per organization can be
+  # marked as default"). O datasource do Loki e o do ConfigMap abaixo.
+  set {
+    name  = "grafana.sidecar.datasources.enabled"
+    value = "false"
+  }
+
   wait    = false
   timeout = 300
 
@@ -189,6 +198,9 @@ resource "kubernetes_config_map" "grafana_datasource_loki" {
       datasources:
         - name: Loki
           type: loki
+          # uid fixo: o dashboard referencia o datasource por este uid. Sem ele o
+          # Grafana gera um uid aleatorio e o painel de logs fica sem datasource.
+          uid: loki
           access: proxy
           url: http://loki-stack.observability.svc.cluster.local:3100
           isDefault: false
