@@ -105,6 +105,7 @@ resource "helm_release" "kube_prometheus_stack" {
     yamlencode({
       additionalPrometheusRulesMap = {
         "solidarytech-alerts" = yamldecode(file("${path.module}/rules/solidarytech-alerts.yaml"))
+        "solidarytech-slo"    = yamldecode(file("${path.module}/rules/solidarytech-slo.yaml"))
       }
     }),
     # Grafana: acesso externo restrito (por padrao so a VPC). O IP do operador e
@@ -228,6 +229,26 @@ resource "kubernetes_config_map" "grafana_dashboard_overview" {
 
   data = {
     "solidarytech-overview.json" = file("${path.module}/dashboards/solidarytech-overview.json")
+  }
+
+  depends_on = [helm_release.kube_prometheus_stack]
+}
+
+################################################################################
+# Dashboard de SLO e error budget (ConfigMap lido pelo sidecar)
+# Usa as series gravadas por rules/solidarytech-slo.yaml
+################################################################################
+resource "kubernetes_config_map" "grafana_dashboard_slo" {
+  metadata {
+    name      = "grafana-dashboard-solidarytech-slo"
+    namespace = kubernetes_namespace.observability.metadata[0].name
+    labels = {
+      grafana_dashboard = "1"
+    }
+  }
+
+  data = {
+    "solidarytech-slo.json" = file("${path.module}/dashboards/solidarytech-slo.json")
   }
 
   depends_on = [helm_release.kube_prometheus_stack]

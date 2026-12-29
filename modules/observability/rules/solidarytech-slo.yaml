@@ -1,0 +1,173 @@
+# SLIs, SLOs e error budget dos tres servicos.
+#
+# Evento bom (disponibilidade): resposta com status abaixo de 500. Um 400 ou 409 e
+# o servico respondendo corretamente a uma requisicao invalida e nao gasta
+# orcamento. Evento bom (latencia): resposta mais rapida que o limite do servico.
+#
+# Janela do SLO: 7 dias. O Prometheus guarda 15 dias, entao uma janela de 30 dias
+# nao poderia ser calculada.
+#
+# Orcamento restante  = 1 - taxa_de_erro_7d / (1 - SLO)
+# Taxa de queima (1h) = taxa_de_erro_1h / (1 - SLO)   (1 = gasta o orcamento no ritmo exato da janela)
+#
+# Nomes: solidarytech:<indicador>:<janela>. Os alvos ficam aqui e so aqui; o
+# dashboard apenas le estas series.
+groups:
+  # ---------------------------------------------------------------------------
+  # Alvos (SLOs)
+  # ---------------------------------------------------------------------------
+  - name: solidarytech.slo.targets
+    interval: 1m
+    rules:
+      - record: solidarytech:slo_availability:target
+        expr: vector(0.999)
+        labels:
+          service_name: donation-service
+      - record: solidarytech:slo_availability:target
+        expr: vector(0.995)
+        labels:
+          service_name: ngo-service
+      - record: solidarytech:slo_availability:target
+        expr: vector(0.995)
+        labels:
+          service_name: volunteer-service
+      - record: solidarytech:slo_latency:target
+        expr: vector(0.99)
+        labels:
+          service_name: donation-service
+      - record: solidarytech:slo_latency:target
+        expr: vector(0.95)
+        labels:
+          service_name: ngo-service
+      - record: solidarytech:slo_latency:target
+        expr: vector(0.95)
+        labels:
+          service_name: volunteer-service
+      # Limite de latencia de cada servico, em milissegundos (precisa ser um limite do histograma)
+      - record: solidarytech:slo_latency:threshold_ms
+        expr: vector(500)
+        labels:
+          service_name: donation-service
+      - record: solidarytech:slo_latency:threshold_ms
+        expr: vector(1000)
+        labels:
+          service_name: ngo-service
+      - record: solidarytech:slo_latency:threshold_ms
+        expr: vector(1000)
+        labels:
+          service_name: volunteer-service
+
+  # ---------------------------------------------------------------------------
+  # SLIs (por janela)
+  # ---------------------------------------------------------------------------
+  - name: solidarytech.slo.sli
+    interval: 1m
+    rules:
+      - record: solidarytech:http_requests:rate5m
+        expr: sum by (service_name) (rate(http_server_duration_milliseconds_count{service_name=~"ngo-service|donation-service|volunteer-service"}[5m]))
+      - record: solidarytech:http_error_ratio:rate5m
+        expr: |
+          (
+            sum by (service_name) (rate(http_server_duration_milliseconds_count{service_name=~"ngo-service|donation-service|volunteer-service", http_status_code=~"5.."}[5m]))
+            or
+            sum by (service_name) (rate(http_server_duration_milliseconds_count{service_name=~"ngo-service|donation-service|volunteer-service"}[5m])) * 0
+          )
+          /
+          sum by (service_name) (rate(http_server_duration_milliseconds_count{service_name=~"ngo-service|donation-service|volunteer-service"}[5m]))
+      - record: solidarytech:http_error_ratio:rate1h
+        expr: |
+          (
+            sum by (service_name) (rate(http_server_duration_milliseconds_count{service_name=~"ngo-service|donation-service|volunteer-service", http_status_code=~"5.."}[1h]))
+            or
+            sum by (service_name) (rate(http_server_duration_milliseconds_count{service_name=~"ngo-service|donation-service|volunteer-service"}[1h])) * 0
+          )
+          /
+          sum by (service_name) (rate(http_server_duration_milliseconds_count{service_name=~"ngo-service|donation-service|volunteer-service"}[1h]))
+      - record: solidarytech:http_error_ratio:rate6h
+        expr: |
+          (
+            sum by (service_name) (rate(http_server_duration_milliseconds_count{service_name=~"ngo-service|donation-service|volunteer-service", http_status_code=~"5.."}[6h]))
+            or
+            sum by (service_name) (rate(http_server_duration_milliseconds_count{service_name=~"ngo-service|donation-service|volunteer-service"}[6h])) * 0
+          )
+          /
+          sum by (service_name) (rate(http_server_duration_milliseconds_count{service_name=~"ngo-service|donation-service|volunteer-service"}[6h]))
+      - record: solidarytech:http_error_ratio:rate7d
+        expr: |
+          (
+            sum by (service_name) (rate(http_server_duration_milliseconds_count{service_name=~"ngo-service|donation-service|volunteer-service", http_status_code=~"5.."}[7d]))
+            or
+            sum by (service_name) (rate(http_server_duration_milliseconds_count{service_name=~"ngo-service|donation-service|volunteer-service"}[7d])) * 0
+          )
+          /
+          sum by (service_name) (rate(http_server_duration_milliseconds_count{service_name=~"ngo-service|donation-service|volunteer-service"}[7d]))
+      - record: solidarytech:http_slow_ratio:rate5m
+        expr: |
+          1 - (
+            (
+              sum by (service_name) (rate(http_server_duration_milliseconds_bucket{service_name="donation-service", le="500"}[5m]))
+              or
+              sum by (service_name) (rate(http_server_duration_milliseconds_bucket{service_name=~"ngo-service|volunteer-service", le="1000"}[5m]))
+            )
+            /
+            sum by (service_name) (rate(http_server_duration_milliseconds_count{service_name=~"ngo-service|donation-service|volunteer-service"}[5m]))
+          )
+      - record: solidarytech:http_slow_ratio:rate1h
+        expr: |
+          1 - (
+            (
+              sum by (service_name) (rate(http_server_duration_milliseconds_bucket{service_name="donation-service", le="500"}[1h]))
+              or
+              sum by (service_name) (rate(http_server_duration_milliseconds_bucket{service_name=~"ngo-service|volunteer-service", le="1000"}[1h]))
+            )
+            /
+            sum by (service_name) (rate(http_server_duration_milliseconds_count{service_name=~"ngo-service|donation-service|volunteer-service"}[1h]))
+          )
+      - record: solidarytech:http_slow_ratio:rate6h
+        expr: |
+          1 - (
+            (
+              sum by (service_name) (rate(http_server_duration_milliseconds_bucket{service_name="donation-service", le="500"}[6h]))
+              or
+              sum by (service_name) (rate(http_server_duration_milliseconds_bucket{service_name=~"ngo-service|volunteer-service", le="1000"}[6h]))
+            )
+            /
+            sum by (service_name) (rate(http_server_duration_milliseconds_count{service_name=~"ngo-service|donation-service|volunteer-service"}[6h]))
+          )
+      - record: solidarytech:http_slow_ratio:rate7d
+        expr: |
+          1 - (
+            (
+              sum by (service_name) (rate(http_server_duration_milliseconds_bucket{service_name="donation-service", le="500"}[7d]))
+              or
+              sum by (service_name) (rate(http_server_duration_milliseconds_bucket{service_name=~"ngo-service|volunteer-service", le="1000"}[7d]))
+            )
+            /
+            sum by (service_name) (rate(http_server_duration_milliseconds_count{service_name=~"ngo-service|donation-service|volunteer-service"}[7d]))
+          )
+
+  # ---------------------------------------------------------------------------
+  # Error budget e taxa de queima
+  # ---------------------------------------------------------------------------
+  - name: solidarytech.slo.budget
+    interval: 1m
+    rules:
+      # Fracao do orcamento que ainda resta na janela de 7 dias (1 = intacto, 0 = esgotado, negativo = estourado)
+      - record: solidarytech:error_budget_availability:remaining
+        expr: |
+          1 - (solidarytech:http_error_ratio:rate7d / on (service_name) (1 - solidarytech:slo_availability:target))
+      - record: solidarytech:error_budget_latency:remaining
+        expr: |
+          1 - (solidarytech:http_slow_ratio:rate7d / on (service_name) (1 - solidarytech:slo_latency:target))
+      - record: solidarytech:burn_rate_availability:rate1h
+        expr: |
+          solidarytech:http_error_ratio:rate1h / on (service_name) (1 - solidarytech:slo_availability:target)
+      - record: solidarytech:burn_rate_latency:rate1h
+        expr: |
+          solidarytech:http_slow_ratio:rate1h / on (service_name) (1 - solidarytech:slo_latency:target)
+      - record: solidarytech:burn_rate_availability:rate6h
+        expr: |
+          solidarytech:http_error_ratio:rate6h / on (service_name) (1 - solidarytech:slo_availability:target)
+      - record: solidarytech:burn_rate_latency:rate6h
+        expr: |
+          solidarytech:http_slow_ratio:rate6h / on (service_name) (1 - solidarytech:slo_latency:target)
