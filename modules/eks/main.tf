@@ -110,6 +110,32 @@ resource "aws_launch_template" "nodes" {
 }
 
 ################################################################################
+# Add-on VPC CNI com delegacao de prefixos
+#
+# Sem prefixos, cada pod usa um IP secundario de uma ENI e o limite de pods por no
+# vem do tipo da instancia: ENIs x (IPs por ENI - 1) + 2 (17 no t3.medium, 35 no
+# t3.large). Com prefixos, cada slot da ENI recebe um bloco /28 (16 IPs) e o maximo
+# padrao passa a 110 pods por no (limite imposto pelo node group gerenciado).
+#
+# Precisa estar ativo ANTES de os nos entrarem: o node group depende deste add-on.
+# Requer instancia Nitro (t3, m5, c5...) e VPC CNI >= 1.9.0. WARM_PREFIX_TARGET = 1
+# mantem um prefixo de reserva por no, em vez de varios.
+################################################################################
+resource "aws_eks_addon" "vpc_cni" {
+  cluster_name                = aws_eks_cluster.this.name
+  addon_name                  = "vpc-cni"
+  resolve_conflicts_on_create = "OVERWRITE"
+  resolve_conflicts_on_update = "OVERWRITE"
+
+  configuration_values = jsonencode({
+    env = {
+      ENABLE_PREFIX_DELEGATION = "true"
+      WARM_PREFIX_TARGET       = "1"
+    }
+  })
+}
+
+################################################################################
 # EKS Node Group
 ################################################################################
 resource "aws_eks_node_group" "this" {
@@ -135,5 +161,5 @@ resource "aws_eks_node_group" "this" {
     Name = "${var.project_name}-nodes"
   }
 
-  depends_on = [aws_eks_cluster.this]
+  depends_on = [aws_eks_cluster.this, aws_eks_addon.vpc_cni]
 }

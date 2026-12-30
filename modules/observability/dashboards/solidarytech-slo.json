@@ -67,7 +67,7 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 4,
+        "w": 6,
         "x": 0,
         "y": 1
       },
@@ -127,8 +127,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 4,
-        "x": 4,
+        "w": 6,
+        "x": 6,
         "y": 1
       },
       "options": {
@@ -187,8 +187,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 4,
-        "x": 8,
+        "w": 6,
+        "x": 12,
         "y": 1
       },
       "options": {
@@ -245,142 +245,6 @@
       ]
     },
     {
-      "id": 5,
-      "type": "stat",
-      "title": "Taxa de queima (1h)",
-      "description": "1 = gasta o orcamento no ritmo exato da janela de 7 dias. 6 = esgota em cerca de 1 dia e 4 horas.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 12,
-        "y": 1
-      },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "unit": "none",
-          "noValue": "sem dados",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 1
-              },
-              {
-                "color": "red",
-                "value": 6
-              }
-            ]
-          },
-          "decimals": 2
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "solidarytech:burn_rate_availability:rate1h{service_name=\"$service\"}",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": false
-        }
-      ]
-    },
-    {
-      "id": 6,
-      "type": "stat",
-      "title": "Taxa de queima (6h)",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 16,
-        "y": 1
-      },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "unit": "none",
-          "noValue": "sem dados",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 1
-              },
-              {
-                "color": "red",
-                "value": 6
-              }
-            ]
-          },
-          "decimals": 2
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "solidarytech:burn_rate_availability:rate6h{service_name=\"$service\"}",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": false
-        }
-      ]
-    },
-    {
       "id": 7,
       "type": "stat",
       "title": "Requisicoes por segundo (5m)",
@@ -391,8 +255,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 4,
-        "x": 20,
+        "w": 6,
+        "x": 18,
         "y": 1
       },
       "options": {
@@ -559,87 +423,6 @@
       ]
     },
     {
-      "id": 10,
-      "type": "timeseries",
-      "title": "Taxa de queima (1h e 6h)",
-      "description": "A linha vermelha (1) e o ritmo em que o orcamento dura exatamente a janela.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 14
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "min"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi"
-        }
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "none",
-          "custom": {
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "lineWidth": 2,
-            "spanNulls": false,
-            "thresholdsStyle": {
-              "mode": "line"
-            }
-          },
-          "decimals": 2,
-          "min": 0,
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "transparent",
-                "value": null
-              },
-              {
-                "color": "red",
-                "value": 1
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "solidarytech:burn_rate_availability:rate1h{service_name=\"$service\"}",
-          "legendFormat": "1h",
-          "refId": "A",
-          "instant": false
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "solidarytech:burn_rate_availability:rate6h{service_name=\"$service\"}",
-          "legendFormat": "6h",
-          "refId": "B",
-          "instant": false
-        }
-      ]
-    },
-    {
       "id": 11,
       "type": "timeseries",
       "title": "Respostas por status (req/s)",
@@ -650,8 +433,8 @@
       },
       "gridPos": {
         "h": 8,
-        "w": 12,
-        "x": 12,
+        "w": 24,
+        "x": 0,
         "y": 14
       },
       "options": {
@@ -717,7 +500,7 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 4,
+        "w": 5,
         "x": 0,
         "y": 23
       },
@@ -778,7 +561,7 @@
       "gridPos": {
         "h": 5,
         "w": 4,
-        "x": 4,
+        "x": 5,
         "y": 23
       },
       "options": {
@@ -836,8 +619,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 4,
-        "x": 8,
+        "w": 5,
+        "x": 9,
         "y": 23
       },
       "options": {
@@ -896,8 +679,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 4,
-        "x": 12,
+        "w": 5,
+        "x": 14,
         "y": 23
       },
       "options": {
@@ -954,74 +737,6 @@
       ]
     },
     {
-      "id": 17,
-      "type": "stat",
-      "title": "Taxa de queima (1h)",
-      "description": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 5,
-        "w": 4,
-        "x": 16,
-        "y": 23
-      },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "unit": "none",
-          "noValue": "sem dados",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 1
-              },
-              {
-                "color": "red",
-                "value": 6
-              }
-            ]
-          },
-          "decimals": 2
-        },
-        "overrides": []
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "solidarytech:burn_rate_latency:rate1h{service_name=\"$service\"}",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": false
-        }
-      ]
-    },
-    {
       "id": 18,
       "type": "stat",
       "title": "p99 atual (5m)",
@@ -1032,8 +747,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 4,
-        "x": 20,
+        "w": 5,
+        "x": 19,
         "y": 23
       },
       "options": {
@@ -1247,14 +962,14 @@
       "type": "text",
       "title": "",
       "gridPos": {
-        "h": 9,
+        "h": 8,
         "w": 24,
         "x": 0,
         "y": 37
       },
       "options": {
         "mode": "markdown",
-        "content": "**SLI** (indicador) e a proporcao de eventos bons. Disponibilidade: respostas com status abaixo de 500 (um 400 ou 409 e o servico respondendo certo e nao conta como erro). Latencia: respostas mais rapidas que o limite do servico.\n\n**SLO** (objetivo) e a meta do SLI numa janela de **7 dias**. A janela e de 7 dias porque o Prometheus guarda 15 dias; 30 dias nao caberiam.\n\n**Error budget** e o que sobra entre 100% e o SLO: com SLO de 99,9%, 0,1% das requisicoes podem falhar. O painel mostra a fracao que **resta**: `1 - taxa_de_erro / (1 - SLO)`. 100% = intacto, 0% = esgotado, negativo = SLO descumprido.\n\n**Taxa de queima** (burn rate) e a velocidade do consumo: `taxa_de_erro / (1 - SLO)`. 1 gasta o orcamento exatamente ao fim da janela; 6 esgota em cerca de 1 dia e 4 horas; 14 em cerca de 12 horas.\n\n| Servico | Disponibilidade | Latencia |\n|---|---|---|\n| donation-service (critico) | 99,9% | 99% abaixo de 500 ms |\n| ngo-service | 99,5% | 95% abaixo de 1 s |\n| volunteer-service | 99,5% | 95% abaixo de 1 s |\n\nOs alvos ficam em `rules/solidarytech-slo.yaml` (iac-hackaton). Com pouco trafego, um unico erro move muito a taxa: leia os numeros junto com as requisicoes por segundo."
+        "content": "**SLI** (indicador) e a proporcao de eventos bons. Disponibilidade: respostas com status abaixo de 500 (um 400 ou 409 e o servico respondendo certo e nao conta como erro). Latencia: respostas mais rapidas que o limite do servico.\n\n**SLO** (objetivo) e a meta do SLI numa janela de **7 dias**. A janela e de 7 dias porque o Prometheus guarda 15 dias; 30 dias nao caberiam.\n\n**Error budget** e o que sobra entre 100% e o SLO: com SLO de 99,9%, 0,1% das requisicoes podem falhar. O painel mostra a fracao que **resta**: `1 - taxa_de_erro / (1 - SLO)`. 100% = intacto, 0% = esgotado, negativo = SLO descumprido.\n\n| Servico | Disponibilidade | Latencia |\n|---|---|---|\n| donation-service (critico) | 99,9% | 99% abaixo de 500 ms |\n| ngo-service | 99,5% | 95% abaixo de 1 s |\n| volunteer-service | 99,5% | 95% abaixo de 1 s |\n\nOs alvos ficam em `rules/solidarytech-slo.yaml` (iac-hackaton). Com pouco trafego, um unico erro move muito a taxa: leia os numeros junto com as requisicoes por segundo."
       }
     }
   ]

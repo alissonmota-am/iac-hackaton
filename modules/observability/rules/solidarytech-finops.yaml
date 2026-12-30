@@ -1,0 +1,299 @@
+# FinOps e rightsizing: uso real x recursos reservados (requests), recomendacao de
+# requests e custo estimado.
+#
+# Recomendacao (base: 7 dias de uso):
+#   CPU     = p95 do uso x 1,3   (CPU e compressivel: passar do limite so atrasa)
+#   Memoria = maximo do uso x 1,3 (memoria nao e: passar do limite mata o container)
+# Pisos: 10m de CPU e 32Mi de memoria.
+#
+# Custo: o preco do no e dividido 50% CPU e 50% memoria e cobrado sobre o que cada
+# pod RESERVA (request), que e o que impede o scheduler de usar o no para outra
+# coisa. O preco abaixo e o do t3.large em Spot (tipo e capacity type do platform;
+# media das zonas em us-east-1 na consulta da API); para o valor sob demanda
+# (US$ 0,0832 por hora), troque finops:price:node_usd_per_hour.
+# Spot varia no tempo: trate o custo como estimativa.
+groups:
+  # ---------------------------------------------------------------------------
+  # Precos (constantes editaveis)
+  # ---------------------------------------------------------------------------
+  - name: solidarytech.finops.prices
+    interval: 1m
+    rules:
+      - record: finops:price:node_usd_per_hour
+        expr: vector(0.0316)
+      - record: finops:price:node_vcpu
+        expr: vector(2)
+      - record: finops:price:node_memory_gib
+        expr: vector(8)
+      - record: finops:price:cpu_share
+        expr: vector(0.5)
+      - record: finops:price:hours_per_month
+        expr: vector(730)
+      - record: finops:price:cpu_core_hour_usd
+        expr: finops:price:node_usd_per_hour * finops:price:cpu_share / finops:price:node_vcpu
+      - record: finops:price:memory_gib_hour_usd
+        expr: finops:price:node_usd_per_hour * (1 - finops:price:cpu_share) / finops:price:node_memory_gib
+
+  # ---------------------------------------------------------------------------
+  # Uso e reservas por container e por carga de trabalho (container em todas as replicas)
+  # ---------------------------------------------------------------------------
+  - name: solidarytech.finops.usage
+    interval: 1m
+    rules:
+      - record: finops:container_cpu_usage:rate5m
+        expr: sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{container!="", container!="POD"}[5m]))
+      - record: finops:container_memory_usage:bytes
+        expr: max by (namespace, pod, container) (container_memory_working_set_bytes{container!="", container!="POD"})
+      - record: finops:workload_cpu_usage:max
+        expr: max by (namespace, container) (finops:container_cpu_usage:rate5m)
+      - record: finops:workload_memory_usage:max
+        expr: max by (namespace, container) (finops:container_memory_usage:bytes)
+      - record: finops:workload_replicas
+        expr: count by (namespace, container) (kube_pod_container_info{container!=""})
+      - record: finops:workload_cpu_request:cores
+        expr: max by (namespace, container) (kube_pod_container_resource_requests{resource="cpu", container!=""})
+      - record: finops:workload_memory_request:bytes
+        expr: max by (namespace, container) (kube_pod_container_resource_requests{resource="memory", container!=""})
+
+  # ---------------------------------------------------------------------------
+  # Recomendacao de requests
+  # ---------------------------------------------------------------------------
+  - name: solidarytech.finops.recommendation
+    interval: 1m
+    rules:
+      - record: finops:workload_cpu_usage:p95_7d
+        expr: quantile_over_time(0.95, finops:workload_cpu_usage:max[7d])
+      - record: finops:workload_memory_usage:max_7d
+        expr: max_over_time(finops:workload_memory_usage:max[7d])
+      - record: finops:workload_cpu_request:recommended
+        expr: clamp_min(finops:workload_cpu_usage:p95_7d * 1.3, 0.01)
+      - record: finops:workload_memory_request:recommended
+        expr: clamp_min(finops:workload_memory_usage:max_7d * 1.3, 33554432)
+      # Quanto do request atual passa da recomendacao (por replica)
+      - record: finops:workload_cpu_request:excess
+        expr: clamp_min(finops:workload_cpu_request:cores - finops:workload_cpu_request:recommended, 0)
+      - record: finops:workload_memory_request:excess
+        expr: clamp_min(finops:workload_memory_request:bytes - finops:workload_memory_request:recommended, 0)
+
+  # ---------------------------------------------------------------------------
+  # Custo estimado (US$ por mes) e riscos
+  # ---------------------------------------------------------------------------
+  - name: solidarytech.finops.cost
+    interval: 1m
+    rules:
+      - record: finops:namespace_cost:usd_per_month
+        expr: |
+          (
+            sum by (namespace) (kube_pod_container_resource_requests{resource="cpu"}) * scalar(finops:price:cpu_core_hour_usd)
+            +
+            sum by (namespace) (kube_pod_container_resource_requests{resource="memory"}) / 1073741824 * scalar(finops:price:memory_gib_hour_usd)
+          ) * scalar(finops:price:hours_per_month)
+      # Economia possivel se os requests forem reduzidos ate a recomendacao
+      - record: finops:namespace_excess_cost:usd_per_month
+        expr: |
+          (
+            sum by (namespace) (finops:workload_cpu_request:excess * finops:workload_replicas) * scalar(finops:price:cpu_core_hour_usd)
+            +
+            sum by (namespace) (finops:workload_memory_request:excess * finops:workload_replicas) / 1073741824 * scalar(finops:price:memory_gib_hour_usd)
+          ) * scalar(finops:price:hours_per_month)
+      # Containers sem request de CPU: o scheduler nao sabe o que eles consomem
+      - record: finops:containers_without_request:count
+        expr: |
+          count by (namespace) (
+            kube_pod_container_info{container!=""}
+            unless on (namespace, pod, container)
+            kube_pod_container_resource_requests{resource="cpu"}
+          )
+
+  # ---------------------------------------------------------------------------
+  # Capacidade dos nos (modelo de dimensionamento)
+  #
+  # Premissas: 2 zonas, 1 no por zona, 1 replica de cada servico por zona (o HPA
+  # cresce de 2 em 2). Os servicos usam minDomains: 2 na restricao de zona: se uma
+  # zona perder o no, as replicas dela ficam Pending e NAO sobem no no restante. Ja
+  # os addons (1 replica, sem restricao) nao tem para onde ir e caem no no restante. O VPC CNI usa DELEGACAO DE PREFIXOS (modulo eks), entao o
+  # maximo e 110 pods por no e o IP deixa de limitar. O que decide passa a ser a
+  # MEMORIA: o kubelet reserva 255Mi + 11Mi x maxPods (1,4 GiB com 110 pods).
+  #
+  # Sem prefixos o limite seria ENIs x (IPs por ENI - 1) + 2: 17 (t3.medium), 35
+  # (t3.large), 58 (t3.xlarge), 29 (m5.large e c5.large). Para modelar esse caso,
+  # troque finops:instance_type:max_pods por esses valores e a memoria alocavel por
+  # 94,3% da nominal - (255Mi + 11Mi x pods) - 100Mi.
+  #
+  # A populacao do cluster e uma estimativa do que existira no EKS (o k3d nao tem
+  # ArgoCD, ingress, External Secrets nem DaemonSets do EKS): 21 pods de addons +
+  # 3 DaemonSets por no (aws-node, kube-proxy, node-exporter). As replicas dos
+  # servicos vem dos HPAs. Ajuste as constantes se a populacao mudar.
+  # ---------------------------------------------------------------------------
+  - name: solidarytech.finops.capacity
+    interval: 1m
+    rules:
+      # Populacao e politica de implantacao
+      - record: finops:capacity:nodes
+        expr: vector(2)
+      - record: finops:capacity:fixed_pods
+        expr: vector(21)
+      - record: finops:capacity:daemonset_pods_per_node
+        expr: vector(3)
+      - record: finops:capacity:surge_ratio
+        expr: vector(0.25)
+      # Memoria de trabalho estimada: addons (MiB) e DaemonSets por no (MiB)
+      - record: finops:capacity:fixed_memory_bytes
+        expr: vector(2186 * 1048576)
+      - record: finops:capacity:daemonset_memory_bytes_per_node
+        expr: vector(72 * 1048576)
+      # Replicas dos servicos, lidas dos HPAs
+      - record: finops:capacity:service_pods:min
+        expr: sum(kube_horizontalpodautoscaler_spec_min_replicas{namespace=~"ngo-service|donation-service|volunteer-service"})
+      - record: finops:capacity:service_pods:max
+        expr: sum(kube_horizontalpodautoscaler_spec_max_replicas{namespace=~"ngo-service|donation-service|volunteer-service"})
+      # Memoria por replica de cada servico somada (uma de cada), a partir do maximo de 7 dias
+      - record: finops:capacity:service_memory_bytes_per_replica_set
+        expr: sum(finops:workload_memory_usage:max_7d{namespace=~"ngo-service|donation-service|volunteer-service", container=~"ngo-service|donation-service|volunteer-service"})
+
+      # Pods extras durante um rolling update (25% das replicas dos servicos)
+      - record: finops:capacity:surge_pods:min
+        expr: ceil(finops:capacity:surge_ratio * finops:capacity:service_pods:min)
+      - record: finops:capacity:surge_pods:max
+        expr: ceil(finops:capacity:surge_ratio * finops:capacity:service_pods:max)
+
+      # Replicas dos servicos que continuam no(s) no(s) restante(s) apos perder um no
+      # (a parte da zona perdida fica Pending, por causa do minDomains) e o rolling
+      # update sobre elas
+      - record: finops:capacity:service_pods:min_surviving
+        expr: finops:capacity:service_pods:min * (finops:capacity:nodes - 1) / finops:capacity:nodes
+      - record: finops:capacity:service_pods:max_surviving
+        expr: finops:capacity:service_pods:max * (finops:capacity:nodes - 1) / finops:capacity:nodes
+      - record: finops:capacity:surge_pods:min_surviving
+        expr: ceil(finops:capacity:surge_ratio * finops:capacity:service_pods:min_surviving)
+      - record: finops:capacity:surge_pods:max_surviving
+        expr: ceil(finops:capacity:surge_ratio * finops:capacity:service_pods:max_surviving)
+
+      # Pods por no em cada cenario: (fixos + servicos + DaemonSets + extras do deploy) / nos
+      - record: finops:capacity:pods_per_node:scenario
+        labels:
+          scenario: normal
+        expr: |
+          ceil(
+            (finops:capacity:fixed_pods + finops:capacity:service_pods:min
+             + finops:capacity:daemonset_pods_per_node * finops:capacity:nodes + finops:capacity:surge_pods:min)
+            / finops:capacity:nodes
+          )
+      - record: finops:capacity:pods_per_node:scenario
+        labels:
+          scenario: hpa_max
+        expr: |
+          ceil(
+            (finops:capacity:fixed_pods + finops:capacity:service_pods:max
+             + finops:capacity:daemonset_pods_per_node * finops:capacity:nodes + finops:capacity:surge_pods:max)
+            / finops:capacity:nodes
+          )
+      - record: finops:capacity:pods_per_node:scenario
+        labels:
+          scenario: node_lost
+        expr: |
+          ceil(
+            (finops:capacity:fixed_pods + finops:capacity:service_pods:min_surviving
+             + finops:capacity:daemonset_pods_per_node * (finops:capacity:nodes - 1) + finops:capacity:surge_pods:min_surviving)
+            / (finops:capacity:nodes - 1)
+          )
+      - record: finops:capacity:pods_per_node:scenario
+        labels:
+          scenario: node_lost_hpa_max
+        expr: |
+          ceil(
+            (finops:capacity:fixed_pods + finops:capacity:service_pods:max_surviving
+             + finops:capacity:daemonset_pods_per_node * (finops:capacity:nodes - 1) + finops:capacity:surge_pods:max_surviving)
+            / (finops:capacity:nodes - 1)
+          )
+      # Memoria de trabalho por no em cada cenario, com 25% de folga:
+      # (addons + DaemonSets x nos + replicas dos servicos / 3 x memoria de uma de cada servico) / nos
+      - record: finops:capacity:memory_per_node:scenario
+        labels:
+          scenario: normal
+        expr: |
+          (finops:capacity:fixed_memory_bytes + finops:capacity:daemonset_memory_bytes_per_node * finops:capacity:nodes
+           + finops:capacity:service_pods:min / 3 * finops:capacity:service_memory_bytes_per_replica_set)
+          / finops:capacity:nodes * 1.25
+      - record: finops:capacity:memory_per_node:scenario
+        labels:
+          scenario: hpa_max
+        expr: |
+          (finops:capacity:fixed_memory_bytes + finops:capacity:daemonset_memory_bytes_per_node * finops:capacity:nodes
+           + finops:capacity:service_pods:max / 3 * finops:capacity:service_memory_bytes_per_replica_set)
+          / finops:capacity:nodes * 1.25
+      - record: finops:capacity:memory_per_node:scenario
+        labels:
+          scenario: node_lost
+        expr: |
+          (finops:capacity:fixed_memory_bytes + finops:capacity:daemonset_memory_bytes_per_node * (finops:capacity:nodes - 1)
+           + finops:capacity:service_pods:min_surviving / 3 * finops:capacity:service_memory_bytes_per_replica_set)
+          / (finops:capacity:nodes - 1) * 1.25
+      - record: finops:capacity:memory_per_node:scenario
+        labels:
+          scenario: node_lost_hpa_max
+        expr: |
+          (finops:capacity:fixed_memory_bytes + finops:capacity:daemonset_memory_bytes_per_node * (finops:capacity:nodes - 1)
+           + finops:capacity:service_pods:max_surviving / 3 * finops:capacity:service_memory_bytes_per_replica_set)
+          / (finops:capacity:nodes - 1) * 1.25
+
+      # Tipos de instancia candidatos (x86_64; as imagens sao amd64), com delegacao de
+      # prefixos: maximo de 110 pods por no (limite do node group gerenciado para
+      # instancias com menos de 30 vCPUs). Memoria alocavel = 94,3% da nominal -
+      # (255Mi + 11Mi x 110) - 100Mi de eviction.
+      - record: finops:instance_type:max_pods
+        labels: {instance_type: t3.medium}
+        expr: vector(110)
+      - record: finops:instance_type:max_pods
+        labels: {instance_type: t3.large}
+        expr: vector(110)
+      - record: finops:instance_type:max_pods
+        labels: {instance_type: t3.xlarge}
+        expr: vector(110)
+      - record: finops:instance_type:max_pods
+        labels: {instance_type: m5.large}
+        expr: vector(110)
+      - record: finops:instance_type:max_pods
+        labels: {instance_type: c5.large}
+        expr: vector(110)
+      - record: finops:instance_type:allocatable_memory_bytes
+        labels: {instance_type: t3.medium}
+        expr: vector(2298 * 1048576)
+      - record: finops:instance_type:allocatable_memory_bytes
+        labels: {instance_type: t3.large}
+        expr: vector(6160 * 1048576)
+      - record: finops:instance_type:allocatable_memory_bytes
+        labels: {instance_type: t3.xlarge}
+        expr: vector(13885 * 1048576)
+      - record: finops:instance_type:allocatable_memory_bytes
+        labels: {instance_type: m5.large}
+        expr: vector(6160 * 1048576)
+      - record: finops:instance_type:allocatable_memory_bytes
+        labels: {instance_type: c5.large}
+        expr: vector(2298 * 1048576)
+
+      # Cabe? (1 = sim, 0 = nao) por tipo e cenario: pods E memoria
+      - record: finops:capacity:fits
+        labels:
+          scenario: normal
+        expr: |
+          (finops:instance_type:max_pods >= bool scalar(finops:capacity:pods_per_node:scenario{scenario="normal"}))
+          * (finops:instance_type:allocatable_memory_bytes >= bool scalar(finops:capacity:memory_per_node:scenario{scenario="normal"}))
+      - record: finops:capacity:fits
+        labels:
+          scenario: hpa_max
+        expr: |
+          (finops:instance_type:max_pods >= bool scalar(finops:capacity:pods_per_node:scenario{scenario="hpa_max"}))
+          * (finops:instance_type:allocatable_memory_bytes >= bool scalar(finops:capacity:memory_per_node:scenario{scenario="hpa_max"}))
+      - record: finops:capacity:fits
+        labels:
+          scenario: node_lost
+        expr: |
+          (finops:instance_type:max_pods >= bool scalar(finops:capacity:pods_per_node:scenario{scenario="node_lost"}))
+          * (finops:instance_type:allocatable_memory_bytes >= bool scalar(finops:capacity:memory_per_node:scenario{scenario="node_lost"}))
+      - record: finops:capacity:fits
+        labels:
+          scenario: node_lost_hpa_max
+        expr: |
+          (finops:instance_type:max_pods >= bool scalar(finops:capacity:pods_per_node:scenario{scenario="node_lost_hpa_max"}))
+          * (finops:instance_type:allocatable_memory_bytes >= bool scalar(finops:capacity:memory_per_node:scenario{scenario="node_lost_hpa_max"}))

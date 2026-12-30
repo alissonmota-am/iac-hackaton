@@ -106,6 +106,7 @@ resource "helm_release" "kube_prometheus_stack" {
       additionalPrometheusRulesMap = {
         "solidarytech-alerts" = yamldecode(file("${path.module}/rules/solidarytech-alerts.yaml"))
         "solidarytech-slo"    = yamldecode(file("${path.module}/rules/solidarytech-slo.yaml"))
+        "solidarytech-finops" = yamldecode(file("${path.module}/rules/solidarytech-finops.yaml"))
       }
     }),
     # Grafana: acesso externo restrito (por padrao so a VPC). O IP do operador e
@@ -249,6 +250,26 @@ resource "kubernetes_config_map" "grafana_dashboard_slo" {
 
   data = {
     "solidarytech-slo.json" = file("${path.module}/dashboards/solidarytech-slo.json")
+  }
+
+  depends_on = [helm_release.kube_prometheus_stack]
+}
+
+################################################################################
+# Dashboard de FinOps e rightsizing (ConfigMap lido pelo sidecar)
+# Usa as series gravadas por rules/solidarytech-finops.yaml
+################################################################################
+resource "kubernetes_config_map" "grafana_dashboard_finops" {
+  metadata {
+    name      = "grafana-dashboard-solidarytech-finops"
+    namespace = kubernetes_namespace.observability.metadata[0].name
+    labels = {
+      grafana_dashboard = "1"
+    }
+  }
+
+  data = {
+    "solidarytech-finops.json" = file("${path.module}/dashboards/solidarytech-finops.json")
   }
 
   depends_on = [helm_release.kube_prometheus_stack]

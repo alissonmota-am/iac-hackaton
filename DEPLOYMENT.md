@@ -424,7 +424,7 @@ No repositorio iac-hackaton:
 - Adicionar o launch template a um node group existente força a **substituição** do node group. Não rode o workflow do
   `platform` com o cluster no ar só para isso: os pods caem até os nodes novos subirem.
 - O `SERVICE_API_KEY` do evaluation-service e um passo manual pos-deploy (depende do auth-service estar rodando).
-- A stack de observabilidade consome memoria (Prometheus principalmente). Com 2 nodes `t3.medium` cabe, mas para a gravacao do video considere subir `eks_node_desired_size` para 3.
+- A stack de observabilidade consome memoria (Prometheus principalmente). O cluster usa 2 nodes `t3.large` (1 por zona de disponibilidade) e o add-on VPC CNI com delegacao de prefixos (modulo `eks`), que eleva o maximo de pods por node de 35 para 110. Sem prefixos, o `t3.medium` nao serviria (17 pods por node, contra os cerca de 18 de addons e servicos). Com prefixos, o que decide e a memoria: o `t3.large` cobre ate a perda de um node com o HPA no maximo; o `t3.medium` so cobre o regime normal. Os servicos usam `minDomains: 2` na restricao de zona: se uma zona perder o node, as replicas dela ficam `Pending` (nao sobem no node restante) ate o node voltar; so os addons, com 1 replica, caem no node que sobrou.
 - Para destruir tudo localmente: `terraform destroy` em `addons/` e depois em `platform/` (mesma ordem do workflow de destroy). O bucket de state e mantido.
 
 
