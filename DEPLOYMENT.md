@@ -387,6 +387,20 @@ Se um secret foi criado/atualizado no Secrets Manager e o pod nao atualizou (ref
 kubectl annotate externalsecret <nome> -n <namespace> force-sync=$(date +%s) --overwrite
 ```
 
+## Politica de tags
+
+Todo recurso AWS leva tags obrigatorias, definidas uma vez em `default_tags` no provider de cada raiz Terraform (os modulos so definem `Name`). Valores em minusculo:
+
+| Tag | Recursos compartilhados (`platform`, `addons`) | Recursos de um servico (`<servico>/infra`) |
+|---|---|---|
+| `Project` | `solidarytech` | `solidarytech` |
+| `Environment` | `production` (variavel `environment`) | `production` (variavel `environment`) |
+| `CostCenter` | `ngo-core` (variavel `cost_center`) | nome do servico (ex.: `ngo-service`) |
+| `Service` | nao se aplica | nome do servico |
+| `ManagedBy` | `terraform` | `terraform` |
+
+VPC, EKS, ECR e IAM ficam em `ngo-core`. RDS, SQS e DynamoDB de cada servico ficam no centro de custo do proprio servico. As instancias EC2 do node group ainda nao recebem estas tags (pendente). Para separar o custo no Cost Explorer, ative `CostCenter` e `Project` como tags de alocacao de custo no Billing.
+
 ## Destruir Ambiente
 
 Ordem obrigatoria (inversa da criacao):

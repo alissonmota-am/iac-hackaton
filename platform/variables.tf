@@ -70,3 +70,20 @@ variable "service_names" {
   description = "Lista de nomes dos microsservicos para criar repositorios ECR"
   type        = list(string)
 }
+
+variable "environment" {
+  description = "Valor da tag obrigatoria Environment (em minusculo)"
+  type        = string
+  default     = "production"
+
+  validation {
+    condition     = contains(["production", "staging", "development"], var.environment)
+    error_message = "environment deve ser production, staging ou development."
+  }
+}
+
+variable "cost_center" {
+  description = "Valor da tag obrigatoria CostCenter dos recursos compartilhados (em minusculo)"
+  type        = string
+  default     = "ngo-core"
+}

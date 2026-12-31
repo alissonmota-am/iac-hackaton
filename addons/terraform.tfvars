@@ -49,7 +49,7 @@ external_secrets_chart_version = "0.9.20"
 # Observability
 kube_prometheus_stack_chart_version = "61.3.2"
 loki_stack_chart_version            = "2.10.2"
-environment                         = "dev"
+environment                         = "production"
 
 # Variáveis sensíveis — injetar via GitHub Actions secrets (TF_VAR_*)
 # TF_VAR_grafana_admin_password

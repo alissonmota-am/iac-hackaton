@@ -84,11 +84,6 @@ variable "pagerduty_routing_key" {
   sensitive   = true
 }
 
-variable "environment" {
-  description = "Nome do ambiente (dev, prod)"
-  type        = string
-  default     = "dev"
-}
 
 # Self-Healing (Lambda)
 
@@ -112,4 +107,21 @@ variable "lb_allowed_cidrs" {
     condition     = length(var.lb_allowed_cidrs) > 0 && !contains(var.lb_allowed_cidrs, "0.0.0.0/0")
     error_message = "lb_allowed_cidrs nao pode ser vazio nem conter 0.0.0.0/0."
   }
+}
+
+variable "environment" {
+  description = "Valor da tag obrigatoria Environment (em minusculo)"
+  type        = string
+  default     = "production"
+
+  validation {
+    condition     = contains(["production", "staging", "development"], var.environment)
+    error_message = "environment deve ser production, staging ou development."
+  }
+}
+
+variable "cost_center" {
+  description = "Valor da tag obrigatoria CostCenter dos recursos compartilhados (em minusculo)"
+  type        = string
+  default     = "ngo-core"
 }
