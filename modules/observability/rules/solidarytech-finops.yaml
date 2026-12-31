@@ -8,9 +8,9 @@
 #
 # Custo: o preco do no e dividido 50% CPU e 50% memoria e cobrado sobre o que cada
 # pod RESERVA (request), que e o que impede o scheduler de usar o no para outra
-# coisa. O preco abaixo e o do t3.large em Spot (tipo e capacity type do platform;
+# coisa. O preco abaixo e o do t3.medium em Spot (tipo e capacity type do platform;
 # media das zonas em us-east-1 na consulta da API); para o valor sob demanda
-# (US$ 0,0832 por hora), troque finops:price:node_usd_per_hour.
+# (US$ 0,0416 por hora), troque finops:price:node_usd_per_hour.
 # Spot varia no tempo: trate o custo como estimativa.
 groups:
   # ---------------------------------------------------------------------------
@@ -20,11 +20,11 @@ groups:
     interval: 1m
     rules:
       - record: finops:price:node_usd_per_hour
-        expr: vector(0.0316)
+        expr: vector(0.0201)
       - record: finops:price:node_vcpu
         expr: vector(2)
       - record: finops:price:node_memory_gib
-        expr: vector(8)
+        expr: vector(4)
       - record: finops:price:cpu_share
         expr: vector(0.5)
       - record: finops:price:hours_per_month
@@ -115,10 +115,9 @@ groups:
   # maximo e 110 pods por no e o IP deixa de limitar. O que decide passa a ser a
   # MEMORIA: o kubelet reserva 255Mi + 11Mi x maxPods (1,4 GiB com 110 pods).
   #
-  # Sem prefixos o limite seria ENIs x (IPs por ENI - 1) + 2: 17 (t3.medium), 35
-  # (t3.large), 58 (t3.xlarge), 29 (m5.large e c5.large). Para modelar esse caso,
-  # troque finops:instance_type:max_pods por esses valores e a memoria alocavel por
-  # 94,3% da nominal - (255Mi + 11Mi x pods) - 100Mi.
+  # Sem prefixos o limite do t3.medium seria ENIs x (IPs por ENI - 1) + 2 = 17 pods.
+  # Para modelar esse caso, troque finops:node:max_pods por 17 e a memoria alocavel
+  # por 94,3% da nominal - (255Mi + 11Mi x pods) - 100Mi.
   #
   # A populacao do cluster e uma estimativa do que existira no EKS (o k3d nao tem
   # ArgoCD, ingress, External Secrets nem DaemonSets do EKS): 21 pods de addons +
@@ -237,63 +236,11 @@ groups:
            + finops:capacity:service_pods:max_surviving / 3 * finops:capacity:service_memory_bytes_per_replica_set)
           / (finops:capacity:nodes - 1) * 1.25
 
-      # Tipos de instancia candidatos (x86_64; as imagens sao amd64), com delegacao de
+      # No do cluster (t3.medium, x86_64; as imagens sao amd64), com delegacao de
       # prefixos: maximo de 110 pods por no (limite do node group gerenciado para
-      # instancias com menos de 30 vCPUs). Memoria alocavel = 94,3% da nominal -
-      # (255Mi + 11Mi x 110) - 100Mi de eviction.
-      - record: finops:instance_type:max_pods
-        labels: {instance_type: t3.medium}
+      # instancias com menos de 30 vCPUs). Memoria alocavel = 94,3% da nominal (4 GiB)
+      # - (255Mi + 11Mi x 110) - 100Mi de eviction.
+      - record: finops:node:max_pods
         expr: vector(110)
-      - record: finops:instance_type:max_pods
-        labels: {instance_type: t3.large}
-        expr: vector(110)
-      - record: finops:instance_type:max_pods
-        labels: {instance_type: t3.xlarge}
-        expr: vector(110)
-      - record: finops:instance_type:max_pods
-        labels: {instance_type: m5.large}
-        expr: vector(110)
-      - record: finops:instance_type:max_pods
-        labels: {instance_type: c5.large}
-        expr: vector(110)
-      - record: finops:instance_type:allocatable_memory_bytes
-        labels: {instance_type: t3.medium}
+      - record: finops:node:allocatable_memory_bytes
         expr: vector(2298 * 1048576)
-      - record: finops:instance_type:allocatable_memory_bytes
-        labels: {instance_type: t3.large}
-        expr: vector(6160 * 1048576)
-      - record: finops:instance_type:allocatable_memory_bytes
-        labels: {instance_type: t3.xlarge}
-        expr: vector(13885 * 1048576)
-      - record: finops:instance_type:allocatable_memory_bytes
-        labels: {instance_type: m5.large}
-        expr: vector(6160 * 1048576)
-      - record: finops:instance_type:allocatable_memory_bytes
-        labels: {instance_type: c5.large}
-        expr: vector(2298 * 1048576)
-
-      # Cabe? (1 = sim, 0 = nao) por tipo e cenario: pods E memoria
-      - record: finops:capacity:fits
-        labels:
-          scenario: normal
-        expr: |
-          (finops:instance_type:max_pods >= bool scalar(finops:capacity:pods_per_node:scenario{scenario="normal"}))
-          * (finops:instance_type:allocatable_memory_bytes >= bool scalar(finops:capacity:memory_per_node:scenario{scenario="normal"}))
-      - record: finops:capacity:fits
-        labels:
-          scenario: hpa_max
-        expr: |
-          (finops:instance_type:max_pods >= bool scalar(finops:capacity:pods_per_node:scenario{scenario="hpa_max"}))
-          * (finops:instance_type:allocatable_memory_bytes >= bool scalar(finops:capacity:memory_per_node:scenario{scenario="hpa_max"}))
-      - record: finops:capacity:fits
-        labels:
-          scenario: node_lost
-        expr: |
-          (finops:instance_type:max_pods >= bool scalar(finops:capacity:pods_per_node:scenario{scenario="node_lost"}))
-          * (finops:instance_type:allocatable_memory_bytes >= bool scalar(finops:capacity:memory_per_node:scenario{scenario="node_lost"}))
-      - record: finops:capacity:fits
-        labels:
-          scenario: node_lost_hpa_max
-        expr: |
-          (finops:instance_type:max_pods >= bool scalar(finops:capacity:pods_per_node:scenario{scenario="node_lost_hpa_max"}))
-          * (finops:instance_type:allocatable_memory_bytes >= bool scalar(finops:capacity:memory_per_node:scenario{scenario="node_lost_hpa_max"}))

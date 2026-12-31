@@ -9,7 +9,7 @@ private_subnet_cidrs = ["10.1.10.0/24", "10.1.20.0/24"]
 
 # EKS
 eks_cluster_version    = "1.37"
-eks_node_instance_type = "t3.large"
+eks_node_instance_type = "t3.medium"
 eks_node_desired_size  = 2
 eks_node_min_size      = 2
 eks_node_max_size      = 4

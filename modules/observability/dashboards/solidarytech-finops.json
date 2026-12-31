@@ -44,29 +44,6 @@
             "$__all"
           ]
         }
-      },
-      {
-        "name": "instance_type",
-        "label": "Tipo de instancia",
-        "type": "query",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "prometheus"
-        },
-        "query": {
-          "query": "label_values(finops:instance_type:max_pods, instance_type)",
-          "refId": "it"
-        },
-        "definition": "label_values(finops:instance_type:max_pods, instance_type)",
-        "refresh": 2,
-        "sort": 1,
-        "includeAll": false,
-        "multi": false,
-        "current": {
-          "selected": true,
-          "text": "t3.large",
-          "value": "t3.large"
-        }
       }
     ]
   },
@@ -1039,7 +1016,7 @@
     {
       "id": 21,
       "type": "table",
-      "title": "Pods por no em cada cenario (tipo selecionado: $instance_type)",
+      "title": "Pods por no em cada cenario (t3.medium)",
       "description": "Com delegacao de prefixos o limite e de 110 pods por no, e o que aperta e a memoria. Nos cenarios de no perdido, os servicos usam minDomains 2: as replicas da zona perdida ficam Pending (nao sobem no no restante) e so os addons, que tem 1 replica, caem no no que sobrou.",
       "datasource": {
         "type": "prometheus",
@@ -1185,7 +1162,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "finops:capacity:pods_per_node:scenario / scalar(finops:instance_type:max_pods{instance_type=\"$instance_type\"})",
+          "expr": "finops:capacity:pods_per_node:scenario / scalar(finops:node:max_pods)",
           "legendFormat": "",
           "refId": "B",
           "format": "table",
@@ -1196,7 +1173,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "finops:capacity:memory_per_node:scenario / scalar(finops:instance_type:allocatable_memory_bytes{instance_type=\"$instance_type\"})",
+          "expr": "finops:capacity:memory_per_node:scenario / scalar(finops:node:allocatable_memory_bytes)",
           "legendFormat": "",
           "refId": "C",
           "format": "table",
@@ -1293,274 +1270,6 @@
       ]
     },
     {
-      "id": 23,
-      "type": "table",
-      "title": "Comparativo de tipos de instancia (x86_64)",
-      "description": "Com delegacao de prefixos o limite e de 110 pods em todos os tipos, entao o que separa os tipos e a memoria alocavel (a reserva do kubelet cresce com o maximo de pods: 255Mi + 11Mi x 110). Cada coluna 'cabe' considera pods E memoria no cenario.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 24,
-        "x": 0,
-        "y": 54
-      },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "decimals": 1
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Cabe: regime normal"
-            },
-            "properties": [
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "1": {
-                        "text": "cabe",
-                        "color": "green"
-                      },
-                      "0": {
-                        "text": "nao cabe",
-                        "color": "red"
-                      }
-                    }
-                  }
-                ]
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Cabe: HPA no maximo"
-            },
-            "properties": [
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "1": {
-                        "text": "cabe",
-                        "color": "green"
-                      },
-                      "0": {
-                        "text": "nao cabe",
-                        "color": "red"
-                      }
-                    }
-                  }
-                ]
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Cabe: um no perdido"
-            },
-            "properties": [
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "1": {
-                        "text": "cabe",
-                        "color": "green"
-                      },
-                      "0": {
-                        "text": "nao cabe",
-                        "color": "red"
-                      }
-                    }
-                  }
-                ]
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Cabe: um no perdido + HPA"
-            },
-            "properties": [
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "1": {
-                        "text": "cabe",
-                        "color": "green"
-                      },
-                      "0": {
-                        "text": "nao cabe",
-                        "color": "red"
-                      }
-                    }
-                  }
-                ]
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Pods por no (limite)"
-            },
-            "properties": [
-              {
-                "id": "decimals",
-                "value": 0
-              }
-            ]
-          }
-        ]
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "finops:instance_type:max_pods",
-          "legendFormat": "",
-          "refId": "A",
-          "format": "table",
-          "instant": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "finops:instance_type:allocatable_memory_bytes / 1073741824",
-          "legendFormat": "",
-          "refId": "B",
-          "format": "table",
-          "instant": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (instance_type) (finops:capacity:fits{scenario=\"normal\"})",
-          "legendFormat": "",
-          "refId": "C",
-          "format": "table",
-          "instant": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (instance_type) (finops:capacity:fits{scenario=\"hpa_max\"})",
-          "legendFormat": "",
-          "refId": "D",
-          "format": "table",
-          "instant": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (instance_type) (finops:capacity:fits{scenario=\"node_lost\"})",
-          "legendFormat": "",
-          "refId": "E",
-          "format": "table",
-          "instant": true
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum by (instance_type) (finops:capacity:fits{scenario=\"node_lost_hpa_max\"})",
-          "legendFormat": "",
-          "refId": "F",
-          "format": "table",
-          "instant": true
-        }
-      ],
-      "transformations": [
-        {
-          "id": "merge",
-          "options": {}
-        },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true,
-              "__name__": true
-            },
-            "indexByName": {
-              "instance_type": 0,
-              "Value #A": 1,
-              "Value #B": 2,
-              "Value #C": 3,
-              "Value #D": 4,
-              "Value #E": 5,
-              "Value #F": 6
-            },
-            "renameByName": {
-              "instance_type": "Tipo",
-              "Value #A": "Pods por no (limite)",
-              "Value #B": "Memoria alocavel (GiB)",
-              "Value #C": "Cabe: regime normal",
-              "Value #D": "Cabe: HPA no maximo",
-              "Value #E": "Cabe: um no perdido",
-              "Value #F": "Cabe: um no perdido + HPA"
-            }
-          }
-        }
-      ]
-    },
-    {
       "id": 18,
       "type": "row",
       "title": "Como ler este dashboard",
@@ -1569,7 +1278,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 62
+        "y": 54
       },
       "panels": []
     },
@@ -1581,11 +1290,11 @@
         "h": 13,
         "w": 24,
         "x": 0,
-        "y": 63
+        "y": 55
       },
       "options": {
         "mode": "markdown",
-        "content": "**Rightsizing** e ajustar o que cada pod *reserva* (`requests`) ao que ele *usa*. O que sobra e custo sem uso: o scheduler guarda aquela capacidade e, no EKS, ela vira no extra.\n\n**Eficiencia** = uso / reservado. Laranja (abaixo de 30%): sobra muito. Verde: faixa saudavel. Vermelho (acima de 90%): perto de faltar.\n\n**Recomendacao** (tabela, base de 7 dias): CPU = **p95** do uso x 1,3, porque CPU e compressivel (passar do limite so atrasa). Memoria = **maximo** do uso x 1,3, porque memoria nao e: passar do limite mata o container. Pisos de 10m e 32Mi.\n\n**Custo**: preco do no (t3.large em Spot, ~US$ 0,03/h; sob demanda seria US$ 0,0832/h) dividido 50% CPU e 50% memoria, cobrado sobre o que cada pod reserva, por 730 h/mes. Estimativa: o Spot varia, e o custo real tambem inclui o plano de controle do EKS, o NAT e o trafego. Os precos ficam em `rules/solidarytech-finops.yaml`.\n\n**Antes de reduzir um request:**\n- **HPA:** ele mede a CPU como porcentagem do request. Reduzir o request faz o HPA escalar com menos carga; revise o alvo junto.\n- **donation-service** (critico): mantenha folga maior.\n- **Dados:** a recomendacao so vale com trafego representativo. O Prometheus guarda 15 dias e, sem persistencia, perde tudo ao reiniciar.\n- **O maior ganho costuma estar nos nos**: reduzir pods so economiza se permitir tirar um no.\n\n**Capacidade dos nos** (secao do meio): o modelo assume 2 nos (1 por zona) e 1 replica de cada servico por zona; o HPA cresce de 2 em 2. O cluster usa a **delegacao de prefixos** do VPC CNI (modulo eks): sem ela, cada pod usa um IP da VPC e o limite por no seria ENIs x (IPs por ENI - 1) + 2 (17 no t3.medium, 35 no t3.large). Com ela o maximo e de **110 pods por no** e quem decide o tipo de instancia e a **memoria**: o kubelet reserva 255Mi + 11Mi por pod maximo (1,4 GiB com 110).\n\n**Perda de um no:** os servicos usam `minDomains: 2` na restricao de zona. Se uma zona perder o no (ex.: Spot retomado), as replicas dela **nao sobem no no restante**: ficam Pending ate o no voltar, e o servico segue com a replica da outra zona (o HPA tambem nao consegue escalar nesse periodo). Os addons, com 1 replica e sem restricao, nao tem para onde ir e caem no no que sobrou; por isso a memoria desse no, e nao os servicos, e o que o cenario de no perdido mede.\n\nOs 21 pods de addons, os 3 DaemonSets por no e a memoria dos addons (2,2 GiB) sao estimativas do que existira no EKS (o k3d nao tem ArgoCD, ingress, External Secrets nem os DaemonSets do EKS); as replicas dos servicos vem dos HPAs e a memoria dos servicos, do uso medido. Mude o **Tipo de instancia** no seletor para ver a ocupacao."
+        "content": "**Rightsizing** e ajustar o que cada pod *reserva* (`requests`) ao que ele *usa*. O que sobra e custo sem uso: o scheduler guarda aquela capacidade e, no EKS, ela vira no extra.\n\n**Eficiencia** = uso / reservado. Laranja (abaixo de 30%): sobra muito. Verde: faixa saudavel. Vermelho (acima de 90%): perto de faltar.\n\n**Recomendacao** (tabela, base de 7 dias): CPU = **p95** do uso x 1,3, porque CPU e compressivel (passar do limite so atrasa). Memoria = **maximo** do uso x 1,3, porque memoria nao e: passar do limite mata o container. Pisos de 10m e 32Mi.\n\n**Custo**: preco do no (t3.medium em Spot, ~US$ 0,02/h; sob demanda seria US$ 0,0416/h) dividido 50% CPU e 50% memoria, cobrado sobre o que cada pod reserva, por 730 h/mes. Estimativa: o Spot varia, e o custo real tambem inclui o plano de controle do EKS, o NAT e o trafego. Os precos ficam em `rules/solidarytech-finops.yaml`.\n\n**Antes de reduzir um request:**\n- **HPA:** ele mede a CPU como porcentagem do request. Reduzir o request faz o HPA escalar com menos carga; revise o alvo junto.\n- **donation-service** (critico): mantenha folga maior.\n- **Dados:** a recomendacao so vale com trafego representativo. O Prometheus guarda 15 dias e, sem persistencia, perde tudo ao reiniciar.\n- **O maior ganho costuma estar nos nos**: reduzir pods so economiza se permitir tirar um no.\n\n**Capacidade dos nos** (secao do meio): o modelo assume 2 nos (1 por zona) e 1 replica de cada servico por zona; o HPA cresce de 2 em 2. O cluster usa a **delegacao de prefixos** do VPC CNI (modulo eks): sem ela, cada pod usa um IP da VPC e o limite por no seria ENIs x (IPs por ENI - 1) + 2 (17 no t3.medium). Com ela o maximo e de **110 pods por no** e quem limita o no e a **memoria**: o kubelet reserva 255Mi + 11Mi por pod maximo (1,4 GiB com 110).\n\n**Perda de um no:** os servicos usam `minDomains: 2` na restricao de zona. Se uma zona perder o no (ex.: Spot retomado), as replicas dela **nao sobem no no restante**: ficam Pending ate o no voltar, e o servico segue com a replica da outra zona (o HPA tambem nao consegue escalar nesse periodo). Os addons, com 1 replica e sem restricao, nao tem para onde ir e caem no no que sobrou; por isso a memoria desse no, e nao os servicos, e o que o cenario de no perdido mede.\n\nOs 21 pods de addons, os 3 DaemonSets por no e a memoria dos addons (2,2 GiB) sao estimativas do que existira no EKS (o k3d nao tem ArgoCD, ingress, External Secrets nem os DaemonSets do EKS); as replicas dos servicos vem dos HPAs e a memoria dos servicos, do uso medido."
       }
     }
   ]
